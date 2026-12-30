@@ -1,5 +1,7 @@
 # Maze of Echoes
 
+The [Five Worlds update](CAMPAIGN.md) connects all five playable mazes and adds hunters, wardens and the final Guardian. The original milestone list below still includes future art and gameplay goals.
+
 The verified baseline is Phase 4 at f7b9fb5. The Forgotten Archive has first-person controls, seeded exploration, an exit, interactive locks, loot, traps and a resumable expedition. The Training Hall is the isolated combat test level.
 
 | Phase | Scope | Exit check |

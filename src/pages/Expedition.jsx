@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { formatTime } from '../game/systems/expedition'
 import { configurations } from '../game/generation/grid'
 import { newSeed, parseSeed } from '../game/generation/random'
 import Icon from '../components/Icon'
@@ -33,12 +34,13 @@ export function ExpeditionSetup({close,start,training,ready,saved,resume,remove}
   return <dialog className="setup" ref={ref} aria-labelledby="choose" onCancel={close}>
     <button className="close" aria-label="Close" onClick={close}><Icon name="Close"/></button>
     {saved && <section className="previous">
-      <small>Resume previous run · {saved.layout.difficulty} · {saved.summary().time}</small>
+      <small>Resume {saved.journey.world.name} · {saved.layout.difficulty} · {saved.summary().time}</small>
       <button className="action" disabled={!ready} onClick={resume}>Continue Expedition</button>
       <button onClick={remove}>Delete save</button>
     </section>}
     <small>{saved?'New Expedition':'Archive of Echoes'}</small>
     <h2 id="choose">Choose difficulty</h2>
+    <p>Five worlds · One-way portals · Defeat the guards to advance</p>
     <form onSubmit={submit}>
       <div className="difficulties">
         {Object.entries(configurations).map(([name,config],rank)=>
@@ -72,13 +74,14 @@ export function ExpeditionHud({run,mapRef,expanded}) {
   const near=run.seals.all.slice(1).find(({room})=>Math.hypot(run.pose.x-room.x*6,run.pose.z-room.z*6)<9)
   const objective=!run.seals.rune.solved?'Read the standing tablet · Break the rune seal'
     : near && !near.solved?near.name+' · '+near.state.progress+' / '+near.solution.length+' · Read the tablet'
-    :'Find the exit portal · Shards are optional'
+    :run.journey.cleared?'Enter the portal · No return':run.journey.last?'Defeat the Guardian of Echoes':
+      'Defeat the guards · '+run.journey.enemies.filter(e=>e.hp).length+' left'
   return <>
     <div className="runStats">
       <b>◇</b> {stats.collected} / {run.layout.shards.length} Echo Shards
       <time>{stats.time}</time>
     </div>
-    <aside className="objective">{objective}</aside>
+    <aside className="objective"><small>{run.journey.index+1} / 5　{run.journey.world.name}</small><br/>{objective}</aside>
     <div className={run.ui.target?'reticle active':'reticle'}/>
     <div className="callout">
       {run.hazards.alert && <div className="notice">{run.hazards.alert}</div>}
@@ -90,7 +93,7 @@ export function ExpeditionHud({run,mapRef,expanded}) {
       <canvas ref={mapRef} aria-label="Explored map" width={expanded?800:320} height={expanded?800:320}/>
       <small>{expanded?run.layout.difficulty+' · ':''}Seed {run.layout.seed}</small>
       {expanded && <div className="legend">
-        ⌂ Entrance　◎ Exit　♦ Shard　✓ Collected<br/>
+        ● Enemy　⌂ Entrance　◎ Exit　♦ Shard　✓ Collected<br/>
         A Archive　C Crystal　R Ruins　G Guardian　S Secret
       </div>}
     </div>
@@ -98,24 +101,21 @@ export function ExpeditionHud({run,mapRef,expanded}) {
 }
 
 export function Results({run,start,training,home}) {
-  const {seed,difficulty,shards}=run.layout
-  const {collected,time,percent,score,optional,discovered,opened,solved,encounters,hits}=run.summary()
+  const {difficulty}=run.layout
+  const {seed,history,enemies}=run.journey
+  const sum=k=>history.reduce((a,v)=>a+v[k],0)
+  const {collected,score}=run.summary()
   return <>
     <small>{difficulty} · Seed {seed}</small>
     <dl>
-      <dt>Completion time</dt><dd>{time}</dd>
-      <dt>Echo Shards</dt><dd>{collected} / {shards.length}</dd>
-      <dt>Puzzles solved</dt><dd>{solved} / 3</dd>
-      <dt>Vaults discovered</dt><dd>{discovered} / {run.seals.chests.length}</dd>
-      <dt>Relics recovered</dt><dd>{opened}</dd>
-      <dt>Traps triggered · Hits</dt><dd>{encounters} · {hits}</dd>
-      <dt>Optional objectives</dt><dd>{optional} / {2+shards.length+run.seals.chests.length}</dd>
-      <dt>Explored</dt><dd>{percent}%</dd>
-      <dt>Expedition score</dt><dd>{score}</dd>
+      <dt>Campaign score</dt><dd>{sum('score')+score}</dd>
+      <dt>Enemies defeated</dt><dd>{sum('kills')+enemies.length}</dd>
+      <dt>Total shards</dt><dd>{sum('shards')+collected}</dd>
+      <dt>Total time</dt><dd>{formatTime(sum('ms')+run.duration())}</dd>
     </dl>
     <div className="legend">150 per puzzle · 250 per relic · 100 per shard · 1 per percent explored. Each hit adds 5 seconds.</div>
-    <button className="action primary" onClick={()=>start(difficulty,newSeed(seed))}>Explore Another Maze</button>
-    <button className="action" onClick={()=>start(difficulty,seed)}>Replay Same Maze</button>
+    <button className="action primary" onClick={()=>start(difficulty,newSeed(seed))}>New Campaign</button>
+    <button className="action" onClick={()=>start(difficulty,seed)}>Replay Campaign</button>
     <button className="action" disabled={!training} onClick={training}>Return to Training Hall</button>
     <button className="action" onClick={home}>Main Menu</button>
   </>

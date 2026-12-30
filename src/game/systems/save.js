@@ -1,7 +1,6 @@
-import { generate } from '../generation/generator.js'
 import { cellAt } from '../generation/grid.js'
 import { fixtures, collision } from '../physics/dungeon.js'
-import { createRun } from './expedition.js'
+import { begin,worldSeed } from './campaign.js'
 
 const key='archive-expedition'
 const count=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n) && n>=0 && n<=max
@@ -16,7 +15,14 @@ function list(value,length) {
 export function encode(run) {
   const {layout,seals,hazards,pose}=run
   check(!run.finished && run.seen.has(cellAt(pose,layout.size)))
-  return JSON.stringify({
+  const j=run.legacy&&!run.fight?undefined:run.journey
+  const player=run.fight??j?.player
+  const journey=j&&{
+    index:j.index,seed:j.seed,history:j.history,
+    enemies:j.enemies.map(e=>[e.x,e.z,e.hp,e.awake]),
+    player:player&&[player.hp,player.energy,player.slot,player.tonics]
+  }
+  return JSON.stringify({journey,
     version:1,seed:layout.seed,difficulty:layout.difficulty,pose,elapsed:run.duration(),
     seen:[...run.seen],collected:[...run.collected],
     seals:seals.all.map(s=>s.state.progress),
@@ -29,8 +35,16 @@ export function decode(raw) {
   const data=JSON.parse(raw)
   check(data?.version===1 && count(data.seed,0xffffffff) && Number.isFinite(data.elapsed)
     && data.elapsed>=0 && data.elapsed<Number.MAX_SAFE_INTEGER)
-  const layout=generate(data.difficulty,data.seed)
-  const run=createRun(layout)
+  const j=data.journey
+  if(j){
+    check(count(j.index,4)&&count(j.seed,0xffffffff)&&worldSeed(j.seed,j.index)===data.seed)
+    for(const record of list(j.history,j.index)){
+      for(const field of ['ms','score','shards','kills'])check(count(record[field]))
+    }
+  }
+  const run=begin(data.difficulty,j?j.seed:data.seed,j?.index,j?.history)
+  run.legacy=!j
+  const {layout}=run
   const {seals,hazards,pose,seen,collected}=run
   seen.clear()
   for(const [items,set,valid] of [[data.seen,seen,i=>layout.grid[i]],
@@ -69,6 +83,19 @@ export function decode(raw) {
   const {boxes}=fixtures(layout)
   boxes.push(...seals.targets,...seals.gates,...seals.walls)
   const world=collision(layout,{boxes})
+  if(j){
+    list(j.enemies,run.journey.enemies.length).forEach((row,i)=>{
+      const e=run.journey.enemies[i]
+      const [x,z,hp,awake]=list(row,4)
+      check(Number.isFinite(x)&&Number.isFinite(z)&&!world.blocked(x,z)&&count(hp,e.max)&&typeof awake==='boolean')
+      Object.assign(e,{x,z,hp,awake})
+    })
+    if(j.player){
+      const [hp,energy,slot,tonics]=list(j.player,4)
+      check(count(hp,100)&&hp>0&&Number.isFinite(energy)&&energy>=0&&energy<=100&&count(slot,2)&&count(tonics,3))
+      run.journey.player={hp,energy,slot,tonics}
+    }
+  }
   for(const p of [data.pose,checkpoint]) {
     const id=cellAt(p,layout.size)
     check(Number.isFinite(p.x) && Number.isFinite(p.z) && !world.blocked(p.x,p.z) && seen.has(id))

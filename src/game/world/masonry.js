@@ -4,13 +4,14 @@ import { tileParts } from './modules.js'
 
 // Limit draw work to a neighbourhood around the camera. Five connections cover
 // 30 metres of corridor, beyond the fog cutoff. No mesh gets allocated on movement.
-export function masonry(scene,layout,parts,own) {
+export function masonry(scene,layout,parts,own,index=0) {
   const batches=new Map()
   const cells=new Map()
   for(const cell of layout.cells) {
     const {x,z}=center(cell.id,layout.size)
     const poses=[]
     for(const [key,side] of tileParts(layout,cell)) {
+      if(key==='Roof'&&[1,4].includes(index))continue
       const matrix=new T.Matrix4().makeRotationY(-side*Math.PI/2).setPosition(x,0,z)
       for(const model of parts.get(key)) {
         if(!batches.has(model)) {
@@ -24,7 +25,8 @@ export function masonry(scene,layout,parts,own) {
         poses.push({mesh:batches.get(model),matrix})
       }
     }
-    cells.set(cell.id,{poses,tint:new T.Color().setScalar(.72+.34*cell.variant),point:new T.Vector3(x,3,z)})
+    const tint=new T.Color([0xffffff,0x88c2cc,0xf38765,0xd4eeff,0x93b580][index])
+    cells.set(cell.id,{poses,tint:tint.multiplyScalar(.72+.34*cell.variant),point:new T.Vector3(x,3,z)})
   }
   return (position,frustum,sphere)=>{
     const current=cellAt(position,layout.size)

@@ -9,7 +9,9 @@ import { focus } from '../systems/interaction.js'
 import { mechanisms } from './mechanisms.js'
 import { buildTraps } from './hazards.js'
 
-export function buildDungeon(run,kit,shared) {
+import { dress } from './realms.js'
+
+export function buildDungeon(run,kit,shared,props) {
   const {layout}=run
   const shapes=fixtures(layout)
   const {seals}=run
@@ -22,9 +24,11 @@ export function buildDungeon(run,kit,shared) {
   const scene=new T.Scene()
   const resources=new Set()
   function own(resource) { resources.add(resource); return resource }
-  scene.background=new T.Color(0x112034)
-  scene.fog=new T.FogExp2(0x112034,.068)
-  const updateTiles=masonry(scene,layout,kit.parts,own)
+  const {index,world:theme}=run.journey
+  scene.background=new T.Color(theme.fog)
+  scene.fog=new T.FogExp2(theme.fog,.068)
+  const climate=dress(scene,run,props,own)
+  const updateTiles=masonry(scene,layout,kit.parts,own,index)
   const {fires,clusters,portals,updateProps}=landmarks(scene,layout,shapes,shared,kit.parts,own)
   const texture=own(glowTexture())
   function glow(color,size,opacity) {
@@ -55,8 +59,8 @@ export function buildDungeon(run,kit,shared) {
     scene.add(group)
     return {id,group}
   })
-  scene.add(new T.HemisphereLight(0xb4cfff,0x726e86,1.62))
-  const lantern=new T.PointLight(0xb3dcff,11,10)
+  scene.add(new T.HemisphereLight(theme.light,index===2?0xff4314:0x726e86,1.62))
+  const lantern=new T.PointLight(theme.light,11,10)
   const beacon=new T.PointLight(0x16caff,34,10)
   const pickup=new T.PointLight(0xffb03f,6,4)
   scene.add(lantern,beacon,pickup)
@@ -80,7 +84,7 @@ export function buildDungeon(run,kit,shared) {
   dust.setAttribute('position',new T.Float32BufferAttribute(
     Array.from({length:900},()=>[random()*22-11,random()*5,random()*22-11]).flat(),3))
   const motes=new T.Points(dust,own(new T.PointsMaterial({
-    color:0x92d5ff,map:texture,transparent:true,depthWrite:false,size:.054,opacity:.68,
+    color:theme.light,map:texture,transparent:true,depthWrite:false,size:index===3?.135:.065,opacity:.68,
   })))
   scene.add(motes)
   const nearby=fires.slice()
@@ -98,12 +102,19 @@ export function buildDungeon(run,kit,shared) {
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
       animateSeals(time,position)
       animateTraps(time,position)
-      portals[1].visible=seals.rune.solved
+      portals[0].visible=false
+      portals[1].visible=run.journey.unlocked
+      climate(position)
       updateTiles(position,frustum,bounds)
       updateProps(position,frustum,bounds)
       camera.getWorldDirection(ahead).multiplyScalar(3.4).add(position)
       lantern.position.set(x,2.48,z)
       motes.position.set(x,.22*Math.sin(time*.31),z)
+      if(index===1||index===3){
+        const points=dust.attributes.position
+        for(let i=0;i<points.count;i++)points.setY(i,5-((time*(index===1?7:1.3)+i*1.618)%5))
+        points.needsUpdate=true
+      }
       for(const portal of portals) portal.material.uniforms.time.value=time
       if(Math.hypot(ahead.x-lastX,ahead.z-lastZ)>.65) {
         lastX=ahead.x

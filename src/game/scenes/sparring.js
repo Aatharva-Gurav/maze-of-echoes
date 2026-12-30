@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
+import { campaignAssets } from '../world/campaignAssets'
 import { weapons } from '../systems/combat'
 
 export async function loadSparring(scene){
@@ -29,6 +31,7 @@ export async function loadSparring(scene){
   const bad=results.find(r=>r.status==='rejected')
   if(bad){dispose();throw bad.reason}
   const [actor,glove,shield,tonic,...arms]=results.map(r=>r.value)
+  const assets=await campaignAssets()
   const knight=actor.scene
   const sword=arms[0].scene.clone()
   sword.rotation.set(1.37,0,.09)
@@ -63,19 +66,64 @@ export async function loadSparring(scene){
   flare.position.set(0,1.12,.57)
   knight.add(flare)
   let active,guard=0
-  function update(s,dt){
+  const pack=[]
+  function clearPack(){
+    for(const unit of pack){
+      unit.model.removeFromParent()
+      unit.mixer.stopAllAction()
+      unit.model.traverse(o=>o.skeleton?.dispose())
+    }
+    pack.length=0
+  }
+  function deploy(destination,enemies){
+    clearPack()
+    for(const enemy of enemies){
+      const asset=enemy.boss?assets.boss:actor
+      const model=clone(asset.scene)
+      if(enemy.boss){
+        const blade=arms[1].scene.clone()
+        blade.scale.setScalar(1.86)
+        blade.rotation.copy(sword.rotation)
+        model.getObjectByName('HandR').add(blade)
+      }else if(enemy.warden)model.scale.setScalar(1.21)
+      const animator=new T.AnimationMixer(model)
+      const clips=Object.fromEntries(asset.animations.map(c=>[c.name,animator.clipAction(c)]))
+      destination.add(model)
+      pack.push({enemy,model,clips,mixer:animator,dead:enemy.hp===0})
+    }
+  }
+  function animateUnit(unit,dt,player){
+    const {enemy:e,model,clips,mixer}=unit
+    model.position.set(e.x,0,e.z)
+    model.rotation.y=e.yaw
+    model.visible=!unit.dead&&Math.hypot(e.x-player.x,e.z-player.z)<32
+    if(!model.visible)return
+    const attack=e.boss?(e.slam?'GroundSlam':'HeavySlash'):'Strike'
+    const name=!e.hp?'Defeat':e.attack?attack:e.stagger?'Stagger':e.moving?'Run':'Idle'
+    if(unit.active!==name){
+      const clip=clips[name].reset()
+      if(!['Run','Idle'].includes(name)){clip.setLoop(T.LoopOnce,1);clip.clampWhenFinished=true}
+      clips[unit.active]?.fadeOut(.1)
+      clip.fadeIn(.1).play()
+      unit.active=name
+    }
+    mixer.update(dt)
+    if(!e.hp&&!clips.Defeat.isRunning())unit.dead=true
+  }
+  function update(s,dt,player){
+    for(const unit of pack)animateUnit(unit,dt,player)
     const e=s.enemy
     knight.position.set(e.x,0,e.z)
     knight.rotation.y=e.yaw
     const next=!e.hp?'Defeat':e.attack?'Strike':e.stagger?'Stagger':'Idle'
-    if(active!==next){
+    if(!pack.length&&active!==next){
       const clip=actions[next].reset()
       if(next!=='Idle'){clip.setLoop(T.LoopOnce,1);clip.clampWhenFinished=true}
       if(active)actions[active].fadeOut(.095)
       clip.fadeIn(.09).play()
       active=next
     }
-    mixer.update(dt)
+    if(!pack.length)mixer.update(dt)
     flare.intensity=s.impact*58
     const w=weapons[s.slot],t=s.attack?1-s.attack/w.duration:0
     const windup=Math.sin(Math.PI*Math.min(t*2.35,1))
@@ -94,7 +142,9 @@ export async function loadSparring(scene){
     off.rotation.set(-.2,-.74+.6*guard,.15)
   }
   return {
+    deploy,props:assets.props,
     show(visible){
+      clearPack()
       group.visible=visible
       mixer.stopAllAction()
       active=null
@@ -110,6 +160,8 @@ export async function loadSparring(scene){
       renderer.autoClear=true
     },
     dispose(){
+      clearPack()
+      assets.dispose()
       scene.remove(group)
       mixer.stopAllAction()
       mixer.uncacheRoot(knight)

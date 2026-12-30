@@ -13,3 +13,9 @@
 .duel-keys {position:absolute;bottom:2%;width:100%;text-align:center;color:#c6d2e3;font:clamp(11px,1vw,15px)/1.6 Georgia,serif}
 .hitmark {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:48px;color:#ffda96}
 @media(max-width:650px){.vitals,.loadout{bottom:16%}.duel-keys{padding:0 6%}.vitals{width:37vw}}
+.field .challenger{top:auto;bottom:12%;width:32vw}
+.field .challenger b{font-size:clamp(12px,1.35vw,20px)}
+.field .vitals,.field .loadout{bottom:8%}
+.hud .objective{animation:none;max-width:62vw}
+.hud .objective small{line-height:2}
+.hud .callout{bottom:27%}

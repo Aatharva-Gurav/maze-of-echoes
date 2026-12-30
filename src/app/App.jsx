@@ -4,8 +4,7 @@ import Panel from '../components/Panel'
 import Icon from '../components/Icon'
 import { createSound } from '../game/audio/sound'
 import { ExpeditionSetup, ExpeditionHud, Results } from '../pages/Expedition'
-import { generate } from '../game/generation/generator'
-import { createRun } from '../game/systems/expedition'
+import { begin, cross, worlds } from '../game/systems/campaign'
 import '../styles/expedition.css'
 import '../styles/mechanisms.css'
 import Mechanism from '../components/Mechanism'
@@ -65,7 +64,19 @@ export default function App() {
         footstep:()=>audio.cue('footstep'),
         pause:()=>{ engine.current.stop(false); setSaveMessage(''); setScreen('paused') },
         complete:finished=>{
-          if(finished && deleteSave()) setSaved(null)
+          const next=finished&&cross(finished)
+          if(next){
+            engine.current.stop(true)
+            const stored=saveRun(next)
+            if(!stored)deleteSave()
+            setSaveMessage(stored?'Progress saved. The last portal has closed.':'Storage unavailable. Keep this session open.')
+            setRun(next)
+            setSaved(next)
+            setScreen('crossing')
+            audio.cue('solved')
+            return
+          }
+          if(finished){deleteSave();setSaved(null)}
           audio.cue('complete')
           engine.current.stop(false)
           setScreen('complete')
@@ -119,11 +130,17 @@ export default function App() {
   }
   function start(difficulty,seed) {
     if(!run && saved && !window.confirm('Replace your saved expedition with this new run?')) return
-    play(true,createRun(generate(difficulty,seed)))
+    play(true,begin(difficulty,seed))
+  }
+  function retryWorld(){
+    const {seed,index,history}=run.journey
+    const next=begin(run.layout.difficulty,seed,index,history)
+    if(!saveRun(next))next.notify('Storage unavailable')
+    play(true,next)
   }
   const training=trainingReady?()=>play(true):undefined
   function home() {
-    if(run && !run.finished && !saveRun(run) && !window.confirm('Saving failed. Leave without saving?')) return
+    if(run && !run.finished && screen!=='defeat' && !saveRun(run) && !window.confirm('Saving failed. Leave without saving?')) return
     engine.current.stop(true)
     setSaved(loadSave())
     setScreen('home')
@@ -141,7 +158,7 @@ export default function App() {
     <canvas ref={canvas} aria-label="Archive of Echoes"/>
     {isHome && <>
       <MainMenu ready={ready} onChoose={setPanel}/>
-      <footer>v0.5.0 <i/> Sentinel’s Trial</footer>
+      <footer>v0.6.0 <i/> Five Worlds</footer>
       {document.fullscreenEnabled && <button className="expand" aria-label="Toggle fullscreen"
         onClick={()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
           .catch(()=>setError('Fullscreen unavailable.'))}><Icon name="Fullscreen"/></button>}
@@ -150,7 +167,7 @@ export default function App() {
       {!run && <div className="reticle"/>}
       {run ? <>
         <ExpeditionHud {...{run,mapRef,expanded}}/>
-        <div className="keys">WASD · Move　 Shift · Sprint　 {fallback?'Drag or ← →':'Mouse'} · Look　 M · Map　 Esc · Pause</div>
+        {!expanded&&<CombatHud key={run.layout.seed} state={run.fight} campaign fallback={fallback}/>}
       </> : <CombatHud state={combat.current} fallback={fallback}/>}
     </main>}
     {(!ready || error) && <div className="status" role="status">{error || 'Opening the Archive…'}</div>}
@@ -158,7 +175,7 @@ export default function App() {
       if(target.seal.solved && target.seal.state.lift===0) sound.current.cue('door')
       inspect(null)
       play(false)
-    }}/> : panel==='Play' ? <ExpeditionSetup ready={kitReady} close={()=>setPanel(null)} {...{start,training,saved}}
+    }}/> : panel==='Play' ? <ExpeditionSetup ready={kitReady&&trainingReady} close={()=>setPanel(null)} {...{start,training,saved}}
       resume={()=>play(true,saved)}
       remove={()=>{
         if(window.confirm('Delete the saved expedition?')) {
@@ -168,11 +185,18 @@ export default function App() {
       }}/>
     : panel ? <Panel title={panel} close={()=>setPanel(null)} settings={settings}
       change={(key,value)=>setSettings(current=>({...current,[key]:value}))}/>
-    : screen==='complete' && run ? <Panel title="Maze completed">
+    : screen==='crossing' ? <Panel title={run.journey.world.name}>
+      <small>World {run.journey.index+1} of {worlds.length}</small>
+      <p>{saveMessage}</p>
+      <p>{run.journey.last?'Defeat the Guardian of Echoes to open the final portal.':'Survive the hunt and defeat the portal warden.'}</p>
+      <button className="action" onClick={()=>play(true,run)}>Enter maze</button>
+      <button className="action" onClick={home}>Save and leave</button>
+    </Panel>
+    : screen==='complete' && run ? <Panel title="Five worlds conquered">
       <Results {...{run,start,training,home}}/>
     </Panel>
-    : screen==='defeat' ? <Panel title="You fell in the hall">
-      <button className="action" onClick={training}>Respawn</button>
+    : screen==='defeat' ? <Panel title={run?'Fallen in the '+run.journey.world.name:'You fell in the hall'}>
+      <button className="action" onClick={run?retryWorld:training}>Respawn</button>
       <button className="action" onClick={home}>Back to menu</button>
     </Panel>
     : screen==='paused' || screen==='complete' ? <Panel title={screen==='paused'?'Paused':'Archive reached'}>
@@ -186,8 +210,8 @@ export default function App() {
         <button className="action" onClick={()=>setSaveMessage(saveRun(run)?'Expedition saved on this device.':'Saving failed. Check browser storage.')}>Save Expedition</button>
         {saveMessage && <p role="status">{saveMessage}</p>}
         <button className="action" onClick={()=>{
-          if(window.confirm('Restart this maze and replace your saved progress?')) start(run.layout.difficulty,run.layout.seed)
-        }}>Restart Expedition</button>
+          if(window.confirm('Restart only this world?')) retryWorld()
+        }}>Restart World</button>
       </>}
       <button className="action" onClick={home}>Back to menu</button>
     </Panel> : null}

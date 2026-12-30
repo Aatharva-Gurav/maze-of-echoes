@@ -8,6 +8,8 @@ import { saveRun } from '../systems/save'
 import { createCombat } from '../systems/combat'
 import { loadSparring } from '../scenes/sparring'
 
+import { enter } from '../systems/campaign'
+
 const profiles = {
   Low: [.68,0,180],
   Medium: [1,1024,480],
@@ -31,7 +33,7 @@ export async function createEngine(canvas,events) {
   function autosave() {
     const {seals,hazards}=run
     if(seals.all.some(s=>s.solved && s.state.lift<1) || seals.chests.some(c=>c.opened && c.lid<1)) return
-    const next=[run.collected.size,hazards.state.hits,...seals.all.map(s=>s.state.progress),
+    const next=[run.collected.size,hazards.state.hits,run.fight.hp,run.fight.tonics,...run.journey.enemies.map(e=>e.hp),...seals.all.map(s=>s.state.progress),
       ...seals.chests.map(c=>c.opened)].join(',')
     const time=run.duration()
     if(next===stamp && time-savedAt<15000) return
@@ -44,9 +46,9 @@ export async function createEngine(canvas,events) {
     ...events,
     visit(player,dt) {
       if(match) {
-        sparring.update(match.state,dt)
+        sparring.update(match.state,dt,player)
         events.combat(match.state)
-        if(!match.state.hp)events.defeat()
+        if(!match.state.hp)return events.defeat()
       }
       if(!run) return
       run.tick(player,dt,events.sound)
@@ -161,13 +163,16 @@ export async function createEngine(canvas,events) {
     },
     play(reset,expedition) {
       if(reset) {
-        const next=expedition && buildDungeon(expedition,kit,archive.shared)
+        const next=expedition && buildDungeon(expedition,kit,archive.shared,sparring.props)
         clearDungeon()
         run=expedition
         stamp=''
         savedAt=0
         if(run) {
           dungeon=next
+          match=enter(run,dungeon.world,events.sound.cue)
+          sparring.deploy(dungeon.scene,match.state.enemies)
+          events.combat(match.state)
           dungeon.quality(profiles[quality][2])
           drawMap=createMap(run)
         }else{

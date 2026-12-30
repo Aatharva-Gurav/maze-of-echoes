@@ -1,0 +1,126 @@
+import { generate } from '../generation/generator.js'
+import { center, cellAt, distances, adjacent, TILE } from '../generation/grid.js'
+import { createRun } from './expedition.js'
+import { createCombat } from './combat.js'
+
+export const worlds=[
+  {name:'Forgotten Archive',warden:'Archive Warden',fog:0x112034,light:0xb4cfff},
+  {name:'Drowned Kingdom',warden:'Storm Keeper',fog:0x123c47,light:0x8fefff},
+  {name:'Ashen Labyrinth',warden:'Ashen Warden',fog:0x48180f,light:0xff9152},
+  {name:'Frozen Citadel',warden:'Frost Commander',fog:0x344863,light:0xc4ecff},
+  {name:'Hollowwood',warden:'Guardian of Echoes',fog:0x142f26,light:0xb5ffb1},
+]
+export const worldSeed=(seed,index)=>(seed+Math.imul(index,0x9e3779b9))>>>0
+export function begin(difficulty,seed,index=0,history=[]){
+  if(!worlds[index]||history.length!==index)throw Error('Invalid world')
+  const run=createRun(generate(difficulty,worldSeed(seed,index)))
+  const {size,exit,spawn,grid,rooms}=run.layout
+  const last=index===worlds.length-1
+  const enemies=[]
+  function add(id,name,max,warden=false){
+    enemies.push({...center(id,size),name,max,hp:max,warden,boss:last,damage:warden?23:14,
+      yaw:0,rest:0,stagger:0,attack:0,awake:false})
+  }
+  if(!last){
+    const cost=distances(run.layout,exit)
+    const path=[]
+    for(let id=spawn;id!==exit;){
+      id=adjacent(id,size).find(n=>cost.get(n)===cost.get(id)-1)
+      if(grid[id]===1&&!run.seals.gates.some(g=>g.id===id))path.push(id)
+    }
+    const count=Math.min(path.length,difficulty==='Expert'?3:2)
+    for(let i=0;i<count;i++)add(path[Math.floor((i+.5)*path.length/count)],'Echo hunter',48+index*8)
+  }
+  add(rooms[1].center,worlds[index].warden,last?375:98+index*14,true)
+  run.journey={seed,index,history,enemies,world:worlds[index],last,
+    get cleared(){return enemies.every(e=>!e.hp)},
+    get unlocked(){return run.seals.rune.solved&&this.cleared}}
+  return run
+}
+export function cross(run){
+  const {index,seed,history,last,unlocked,enemies}=run.journey
+  if(!unlocked||!run.finished||last)return null
+  const record={score:run.summary().score,ms:Math.round(run.duration()),kills:enemies.length,shards:run.collected.size}
+  return begin(run.layout.difficulty,seed,index+1,[...history,record])
+}
+
+// One reverse search serves the whole pack. Sample the actual collider field,
+// including moving doors, at metre intervals. Validate edges at half steps.
+function pursuit(world,size){
+  const side=size*TILE
+  const links=new Int32Array(side*side), queue=new Int32Array(links.length)
+  const key=p=>Math.round(p.z)*side+Math.round(p.x)
+  let target=-1,age=0
+  function rebuild(p){
+    target=key(p)
+    links.fill(-1)
+    let tail=0
+    for(let x=Math.floor(p.x);x<=Math.ceil(p.x);x++)
+      for(let z=Math.floor(p.z);z<=Math.ceil(p.z);z++){
+        const id=z*side+x
+        if(!world.blocked(x,z)){links[id]=id;queue[tail++]=id}
+      }
+    for(let i=0;i<tail;i++){
+      const id=queue[i],x=id%side,z=Math.floor(id/side)
+      for(const d of [1,-1,side,-side]){
+        const n=id+d
+        if(links[n]!==-1)continue
+        const a=n%side,b=Math.floor(n/side)
+        if(world.blocked(a,b)||world.blocked((x+a)/2,(z+b)/2))continue
+        links[n]=id
+        queue[tail++]=n
+      }
+    }
+  }
+  return (p,dt,enemies)=>{
+    age+=dt
+    if(target<0||(age>.34&&target!==key(p))||age>1.5){rebuild(p);age=0}
+    for(const e of enemies){
+      e.moving=false
+      if(!e.hp||e.attack||e.stagger||!e.awake)continue
+      const dist=Math.hypot(p.x-e.x,p.z-e.z)
+      if(dist<(e.boss?2.8:1.7))continue
+      let dest=p
+      for(let i=1;i<dist*3;i++){
+        const t=i/(dist*3)
+        if(world.blocked(e.x+(p.x-e.x)*t,e.z+(p.z-e.z)*t)){
+          const n=links[key(e)]
+          if(n<0){dest=null;break}
+          dest={x:n%side,z:Math.floor(n/side)}
+          break
+        }
+      }
+      if(!dest)continue
+      const yaw=Math.atan2(dest.x-e.x,dest.z-e.z)
+      const speed=e.boss?(e.hp<=e.max/2?3.45:2.2):e.warden?2.28:2.7
+      const old={x:e.x,z:e.z}
+      world.move(e,Math.sin(yaw)*speed*dt,Math.cos(yaw)*speed*dt)
+      if(enemies.some(o=>o!==e&&o.hp&&Math.hypot(o.x-e.x,o.z-e.z)<.96))Object.assign(e,old)
+      e.moving=e.x!==old.x||e.z!==old.z
+      if(e.moving)e.yaw=yaw
+    }
+  }
+}
+
+export function enter(run,world,cue){
+  const {journey:j,layout}=run
+  const route=pursuit(world,layout.size)
+  const {enemies}=j
+  const exit=world.atExit
+  const combat=createCombat(cue,world.blocked,{enemies,world,follow(p,dt){
+    const room=layout.grid[cellAt(p,layout.size)]
+    for(const e of enemies){
+      e.moving=false
+      if(run.seals.rune.solved&&room!==layout.rooms[0].id&&
+        (!e.warden||room===layout.rooms[1].id||e.hp<e.max))e.awake=true
+    }
+    if(enemies.some(e=>e.awake&&e.hp))route(p,dt,enemies)
+  }})
+  const s=combat.state
+  if(j.player)Object.assign(s,j.player)
+  run.fight=s
+  world.input=combat.input
+  world.step=combat.step
+  world.atExit=p=>!!s.hp&&j.unlocked&&exit(p)
+  return combat
+}

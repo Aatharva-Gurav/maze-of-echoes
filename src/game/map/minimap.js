@@ -45,7 +45,8 @@ export function createMap(run) {
   return (canvas,player,yaw,large)=>{
     if(!canvas) return
     const version=seen.size+'-'+collected.size
-    const pose=[player.x.toFixed(2),player.z.toFixed(2),yaw.toFixed(2),large,version].join(',')
+    const enemies=run.journey?.enemies.filter(e=>e.hp)??[]
+    const pose=[...enemies.flatMap(e=>[e.x,e.z]),player.x.toFixed(2),player.z.toFixed(2),yaw.toFixed(2),large,version].join(',')
     if(canvas===previous && last===pose) return
     previous=canvas
     last=pose
@@ -56,6 +57,12 @@ export function createMap(run) {
     const ox=large?0:w/2-x,oy=large?0:w/2-y
     ctx.clearRect(0,0,w,w)
     ctx.drawImage(layer,ox,oy,layer.width*scale,layer.height*scale)
+    for(const e of enemies){
+      ctx.fillStyle=e.boss?'#ffbb55':'#ff6856'
+      ctx.beginPath()
+      ctx.arc(ox+(e.x/TILE+.5)*step*scale,oy+(e.z/TILE+.5)*step*scale,e.warden?7:5,0,Math.PI*2)
+      ctx.fill()
+    }
     ctx.save()
     ctx.translate(x+ox,y+oy)
     ctx.rotate(-yaw)

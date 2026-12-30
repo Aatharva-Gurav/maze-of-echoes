@@ -4,12 +4,12 @@ import '../styles/combat.css'
 
 function snapshot(s){
   return [s.hp,Math.floor(s.energy),s.enemy.hp,s.slot,s.tonics,s.notice?s.feedback:'',
-    s.guard?'Guarding':s.heal?'Drinking':s.enemy.attack>.54?'Incoming strike':'',s.flash>0,s.impact>0]
+    s.guard?'Guarding':s.heal?'Drinking':s.enemy.attack>(s.enemy.impactAt??.54)?(s.enemy.slam?'Ground slam · Dodge':'Incoming strike'):'',s.flash>0,s.impact>0,s.near,s.enemy.name]
 }
 function Meter({value,max=100}){
   return <div className="track"><div style={{width:value/max*100+'%'}}/></div>
 }
-export default function CombatHud({state,fallback}){
+export default function CombatHud({state,fallback,campaign}){
   const [values,setValues]=useState(()=>snapshot(state))
   useEffect(()=>{
     let frame,last=[]
@@ -22,9 +22,9 @@ export default function CombatHud({state,fallback}){
     return ()=>cancelAnimationFrame(frame)
   },[state])
   const [hp,energy,enemy,slot,tonics,notice,status,hurt,hit]=values
-  return <div className={'sparring'+(hurt?' hurt':'')}>
+  return <div className={'sparring'+(campaign?' field':'')+(hurt?' hurt':'')}>
     <section className="challenger">
-      {enemy?<><b>Archive Sentinel</b><Meter value={enemy} max={state.enemy.max}/></>:
+      {campaign&&!state.near?null:enemy?<><b>{state.enemy.name||"Archive Sentinel"}</b><Meter value={enemy} max={state.enemy.max}/></>:
         <b>Follow the crystals through the right arch</b>}
       <div>{notice||status}</div>
     </section>
@@ -37,6 +37,6 @@ export default function CombatHud({state,fallback}){
       <b>{weapons[slot].name}</b>
       <div>1–3　Equip　　 R　Tonic × {tonics}</div>
     </section>
-    <div className="duel-keys">WASD　Move　 ·　 Shift　Sprint　 ·　 {fallback?'Drag / arrows　Look　 ·　 ':''}Left click　Attack　 ·　 Right click　Guard　 ·　 Space　Dodge　 ·　 Esc　Pause</div>
+    <div className="duel-keys">{campaign?'M　Map　 ·　 ':'WASD　Move　 ·　 Shift　Sprint　 ·　 '}{fallback?'Drag / arrows　Look　 ·　 ':''}Left click　Attack　 ·　 Right click　Guard　 ·　 Space　Dodge　 ·　 Esc　Pause</div>
   </div>
 }
