@@ -7,6 +7,9 @@ import { ExpeditionSetup, ExpeditionHud, Results } from '../pages/Expedition'
 import { generate } from '../game/generation/generator'
 import { createRun } from '../game/systems/expedition'
 import '../styles/expedition.css'
+import '../styles/mechanisms.css'
+import Mechanism from '../components/Mechanism'
+import { loadSave, saveRun, deleteSave } from '../game/systems/save'
 
 function preferences() {
   const defaults={quality:'Medium',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -32,6 +35,9 @@ export default function App() {
   const [kitReady,setKitReady]=useState(false)
   const [run,setRun]=useState(null)
   const [expanded,setExpanded]=useState(false)
+  const [target,inspect]=useState(null)
+  const [saved,setSaved]=useState(loadSave)
+  const [saveMessage,setSaveMessage]=useState('')
   const mapRef=useRef(null)
 
   useEffect(()=>{
@@ -44,10 +50,16 @@ export default function App() {
       const game=await createEngine(canvas.current,{
         sound:audio,
         map:setExpanded,
+        inspect:item=>{
+          engine.current.stop(false)
+          inspect(item)
+          setScreen('inspect')
+        },
         mapCanvas:()=>mapRef.current,
         footstep:()=>audio.cue('footstep'),
-        pause:()=>{ engine.current.stop(false); setScreen('paused') },
-        complete:()=>{
+        pause:()=>{ engine.current.stop(false); setSaveMessage(''); setScreen('paused') },
+        complete:finished=>{
+          if(finished && deleteSave()) setSaved(null)
           audio.cue('complete')
           engine.current.stop(false)
           setScreen('complete')
@@ -92,11 +104,14 @@ export default function App() {
     if(reset) sound.current.cue('rune')
   }
   function start(difficulty,seed) {
+    if(!run && saved && !window.confirm('Replace your saved expedition with this new run?')) return
     play(true,createRun(generate(difficulty,seed)))
   }
   const training=()=>play(true)
   function home() {
+    if(run && !run.finished && !saveRun(run) && !window.confirm('Saving failed. Leave without saving?')) return
     engine.current.stop(true)
+    setSaved(loadSave())
     setScreen('home')
     setRun(null)
     setFallback(false)
@@ -112,19 +127,30 @@ export default function App() {
     <canvas ref={canvas} aria-label="Archive of Echoes"/>
     {isHome && <>
       <MainMenu ready={ready} onChoose={setPanel}/>
-      <footer>v0.3.0 <i/> Vaults of the Deep</footer>
+      <footer>v0.4.0 <i/> Fivefold Seal</footer>
       {document.fullscreenEnabled && <button className="expand" aria-label="Toggle fullscreen"
         onClick={()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
           .catch(()=>setError('Fullscreen unavailable.'))}><Icon name="Fullscreen"/></button>}
     </>}
     {screen==='playing' && <main className="hud">
-      <div className="reticle"/>
+      {!run && <div className="reticle"/>}
       {run ? <ExpeditionHud {...{run,mapRef,expanded}}/> :
         <aside>Follow the blue crystals through the right arch</aside>}
       <div className="keys">WASD · Move　 Shift · Sprint　 {fallback?'Drag or ← →':'Mouse'} · Look　 {run && 'M · Map　'}Esc · Pause</div>
     </main>}
     {(!ready || error) && <div className="status" role="status">{error || 'Opening the Archive…'}</div>}
-    {panel==='Play' ? <ExpeditionSetup ready={kitReady} close={()=>setPanel(null)} {...{start,training}}/>
+    {screen==='inspect' ? <Mechanism target={target} run={run} sound={sound.current} close={()=>{
+      if(target.seal.solved && target.seal.state.lift===0) sound.current.cue('door')
+      inspect(null)
+      play(false)
+    }}/> : panel==='Play' ? <ExpeditionSetup ready={kitReady} close={()=>setPanel(null)} {...{start,training,saved}}
+      resume={()=>play(true,saved)}
+      remove={()=>{
+        if(window.confirm('Delete the saved expedition?')) {
+          if(deleteSave()) setSaved(null)
+          else setError('Browser storage unavailable.')
+        }
+      }}/>
     : panel ? <Panel title={panel} close={()=>setPanel(null)} settings={settings}
       change={(key,value)=>setSettings(current=>({...current,[key]:value}))}/>
     : screen==='complete' && run ? <Panel title="Maze completed">
@@ -136,7 +162,13 @@ export default function App() {
         {screen==='paused'?'Resume':'Explore again'}
       </button>
       {screen==='paused' && <button className="action" onClick={()=>setPanel('Settings')}>Settings</button>}
-      {screen==='paused' && run && <button className="action" onClick={()=>start(run.layout.difficulty,run.layout.seed)}>Restart Expedition</button>}
+      {screen==='paused' && run && <>
+        <button className="action" onClick={()=>setSaveMessage(saveRun(run)?'Expedition saved on this device.':'Saving failed. Check browser storage.')}>Save Expedition</button>
+        {saveMessage && <p role="status">{saveMessage}</p>}
+        <button className="action" onClick={()=>{
+          if(window.confirm('Restart this maze and replace your saved progress?')) start(run.layout.difficulty,run.layout.seed)
+        }}>Restart Expedition</button>
+      </>}
       <button className="action" onClick={home}>Back to menu</button>
     </Panel> : null}
   </div>

@@ -1,0 +1,28 @@
+dialog:has(.puzzle) {
+  width:min(94vw,580px);text-align:center;
+  background:radial-gradient(ellipse at 50% 30%,#16324a,#050c17 82%);
+  box-shadow:0 0 0 4px #060d1b,0 0 0 5px #ac956753,0 18px 90px #000c;
+}
+dialog:has(.puzzle) h2 {color:#ffe2ac;margin:0 12px 10px;font-size:clamp(21px,3vw,30px)}
+.puzzle p {color:#c9dce8;line-height:1.55}
+.runes,.progress {display:flex;justify-content:center;gap:clamp(3px,1vw,12px);margin:22px 0}
+.runes button {padding:0;background:linear-gradient(#182c40,#06111e);border:1px solid #967848}
+.runes button:hover {box-shadow:0 0 14px #29d4ff55;border-color:#84edff;transform:translateY(-2px)}
+.runes button:disabled {cursor:default}
+.glyph {display:grid;justify-items:center;gap:12px;padding:14px 0;width:min(14vw,89px);font:clamp(9px,1.6vw,13px) Georgia;text-transform:none;letter-spacing:0}
+.glyph svg {width:55%;color:#8ff5ff;filter:drop-shadow(0 0 6px #37bfff)}
+.progress span {color:#91edff;font-size:14px}
+.hud .objective {animation:none;max-width:50vw}
+.callout {position:absolute;left:50%;transform:translateX(-50%);bottom:19%;text-align:center}
+.callout div {background:#030c19ec;border-block:1px solid #bc995b;padding:11px 18px;margin-top:6px;letter-spacing:.03em}
+.callout kbd {color:#8aedff;border:1px solid;padding:3px 6px;margin-right:8px}
+.callout .notice {color:#ffda95}
+.reticle.active {background:#9fffff;box-shadow:0 0 14px #52d9ff}
+dialog:has(dl) {width:min(94vw,510px);padding:22px 30px}
+dialog:has(dl) h2 {margin-bottom:9px;color:#ffe1a7}
+dialog:has(dl) dl {line-height:1.55;margin:9px 0}
+dialog:has(dl) .action {margin-top:8px;min-height:34px;padding:9px}
+.previous {margin:0 auto 14px;border-bottom:1px solid #a68551;padding:8px 0}
+.previous button {margin:6px auto;font-size:12px}
+.previous button:last-child {font-size:10px;color:#eed5ac;min-height:24px}
+@media(max-width:640px){.keys{font-size:11px}.callout{width:90%}}

@@ -5,11 +5,20 @@ import { collision, fixtures } from '../physics/dungeon.js'
 import { glowTexture } from '../scenes/atmosphere.js'
 import { masonry } from './masonry.js'
 import { landmarks } from './landmarks.js'
+import { focus } from '../systems/interaction.js'
+import { mechanisms } from './mechanisms.js'
+import { buildTraps } from './hazards.js'
 
 export function buildDungeon(run,kit,shared) {
   const {layout}=run
   const shapes=fixtures(layout)
+  const {seals}=run
+  shapes.boxes.push(...seals.targets,...seals.gates,...seals.walls)
   const world=collision(layout,shapes)
+  world.start=run.pose
+  world.speed=()=>run.hazards.speed
+  const exit=world.atExit
+  world.atExit=player=>seals.rune.solved && exit(player)
   const scene=new T.Scene()
   const resources=new Set()
   function own(resource) { resources.add(resource); return resource }
@@ -25,6 +34,8 @@ export function buildDungeon(run,kit,shared) {
     sprite.scale.setScalar(size)
     return sprite
   }
+  const animateSeals=mechanisms(scene,run,kit,shared.materials,own,glow)
+  const animateTraps=buildTraps(scene,run.hazards,shared.materials,own,glow)
   const gold=own(new T.MeshStandardMaterial({
     color:0xffdc8b,emissive:0xff8c12,emissiveMap:shared.materials.stone.map,emissiveIntensity:2.4,
     flatShading:true,roughness:.22,
@@ -49,7 +60,8 @@ export function buildDungeon(run,kit,shared) {
   const beacon=new T.PointLight(0x16caff,34,10)
   const pickup=new T.PointLight(0xffb03f,6,4)
   scene.add(lantern,beacon,pickup)
-  const sources=[...clusters,...shapes.gates.map(({x,z},i)=>[x,z+(i?1.4:-1.4)])]
+  const sources=[...clusters,...shapes.gates.map(({x,z},i)=>[x,z+(i?1.4:-1.4)]),
+    ...seals.targets.filter(t=>t.kind==='altar' || t.kind==='tablet').map(t=>[t.x,t.z])]
   const lights=Array.from({length:4},()=>{
     const source=new T.PointLight(0xff8636,14,9)
     scene.add(source)
@@ -77,13 +89,16 @@ export function buildDungeon(run,kit,shared) {
   const ahead=new T.Vector3()
   let lastX=Infinity,lastZ=Infinity
   return {
-    scene,world,
+    scene,world,focus:player=>focus(player,seals.targets,shapes.boxes),
     audio:{fires:fires.map(([x,,z])=>[x,z]),gates:shapes.gates.map(({x,z})=>[x,z])},
     quality(count) { dust.setDrawRange(0,count) },
     animate(time,position,camera) {
       const {x,z}=position
       camera.updateMatrixWorld()
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      animateSeals(time,position)
+      animateTraps(time,position)
+      portals[1].visible=seals.rune.solved
       updateTiles(position,frustum,bounds)
       updateProps(position,frustum,bounds)
       camera.getWorldDirection(ahead).multiplyScalar(3.4).add(position)

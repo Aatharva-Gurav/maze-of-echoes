@@ -46,6 +46,7 @@ export function bindMovement(canvas, camera, events) {
     if (!active || event.ctrlKey || event.metaKey) return
     if (event.code==='Escape') return pause()
     if (event.code==='KeyM' && !event.repeat) events.map?.()
+    if (event.code==='KeyE' && !event.repeat) return events.interact?.(player)
     held.add(event.code)
   })
   listen(window,'keyup',event=>held.delete(event.code))
@@ -72,14 +73,14 @@ export function bindMovement(canvas, camera, events) {
       const turn=held.has('ArrowLeft')-held.has('ArrowRight')
       player.yaw+=turn*dt*1.65
       const speed=held.has('ShiftLeft')||held.has('ShiftRight') ? 5.4 : 3.2
-      const step=dt*speed/Math.max(1,Math.hypot(forward,right))
+      const step=dt*speed*(world.speed?.()??1)/Math.max(1,Math.hypot(forward,right))
       const {x,z,yaw}=player
       world.move(player,step*(right*Math.cos(yaw)-forward*Math.sin(yaw)),
         -step*(forward*Math.cos(yaw)+right*Math.sin(yaw)))
       stride+=Math.hypot(player.x-x,player.z-z)
       if(stride>1.42) { events.footstep(); stride=0 }
+      events.visit?.(player,dt)
       pose()
-      events.visit?.(player)
       if(world.atExit(player)) { stop(); events.complete() }
     },
     stop,

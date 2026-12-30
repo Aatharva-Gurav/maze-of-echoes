@@ -40,6 +40,12 @@ export function createSound() {
     const effect = {
       footstep:['noise',560,.8,.19], select:['tone',730,.08,.085],
       complete:['noise',1250,.22,1.2], rune:['tone',470,.12,.54],
+      wrong:['tone',118,.25,.48], correct:['tone',648,.14,.56],
+      plate:['noise',250,1.1,.42],lever:['noise',840,.68,.32],
+      warning:['tone',207,.23,.6],spikes:['noise',1200,.92,.38],
+      darts:['noise',4400,.45,.24],mist:['noise',685,.46,2],hit:['noise',180,1.7,.63],
+      chest:['noise',635,.86,.72],
+      solved:['tone',915,.2,1.3], door:['noise',190,1.6,2.1], reward:['tone',1300,.1,.7],
     }[name]
     const [kind,hz,level,duration]=effect
     const {source,gain}=node(kind,hz*(.94+Math.random()*.12),master)

@@ -17,5 +17,15 @@ export async function loadKit() {
     const list=parts.get(key)
     if(!list.some(entry=>entry.geometry===mesh.geometry)) list.push(mesh)
   })
-  return {parts,dispose(){ owned.forEach(resource=>resource.dispose()) }}
+  const dispose=()=>owned.forEach(resource=>resource.dispose())
+  try {
+    const {scene:altar}=await new GLTFLoader().loadAsync('/altar.glb')
+    altar.traverse(mesh=>{
+      if(!mesh.isMesh) return
+      owned.add(mesh.geometry)
+      owned.add(mesh.material)
+      for(const prop of Object.values(mesh.material)) if(prop?.isTexture) owned.add(prop)
+    })
+    return {parts,altar,dispose}
+  } catch(error) { dispose(); throw error }
 }

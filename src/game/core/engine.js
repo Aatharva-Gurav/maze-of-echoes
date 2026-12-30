@@ -4,6 +4,7 @@ import { bindMovement } from '../controls/movement'
 import { loadKit } from '../world/kit'
 import { buildDungeon } from '../world/builder'
 import { createMap } from '../map/minimap'
+import { saveRun } from '../systems/save'
 
 const profiles = {
   Low: [.68,0,180],
@@ -23,10 +24,37 @@ export async function createEngine(canvas,events) {
   try { archive=await createArchive() }
   catch(error) { renderer.dispose(); throw error }
   let dungeon,run,drawMap,expanded=false,disposed=false,kit
+  let savedAt=0,stamp='',animateUntil=0
+  function autosave() {
+    const {seals,hazards}=run
+    if(seals.all.some(s=>s.solved && s.state.lift<1) || seals.chests.some(c=>c.opened && c.lid<1)) return
+    const next=[run.collected.size,hazards.state.hits,...seals.all.map(s=>s.state.progress),
+      ...seals.chests.map(c=>c.opened)].join(',')
+    const time=run.duration()
+    if(next===stamp && time-savedAt<15000) return
+    if(next!==stamp) animateUntil=performance.now()+900
+    if(!saveRun(run)) run.notify('Could not save · Check browser storage')
+    stamp=next
+    savedAt=time
+  }
   const controls=bindMovement(canvas,camera,{
     ...events,
-    visit(player) {
-      if(run?.visit(player)) events.sound.cue('rune')
+    visit(player,dt) {
+      if(!run) return
+      run.tick(player,dt,events.sound)
+      if(run.visit(player)) {
+        events.sound.cue('reward')
+        run.notify('Echo Shard collected')
+      }
+      run.ui.target=expanded?null:dungeon.focus(player)
+      autosave()
+    },
+    interact(player) {
+      if(!run || expanded) return
+      const target=dungeon.focus(player)
+      if(target?.kind==='chest') run.claim(target,events.sound)
+      else if(target?.kind==='lever') run.activate(target,events.sound)
+      else if(target) events.inspect(target)
     },
     map() {
       if(run) {
@@ -36,7 +64,7 @@ export async function createEngine(canvas,events) {
     },
     complete() {
       run?.finish()
-      events.complete()
+      events.complete(run)
     },
   })
   let menu=true, paused=false, dirty=true, last=0, elapsed=0
@@ -80,7 +108,11 @@ export async function createEngine(canvas,events) {
     if(!dirty && (paused || (menu && !motion))) return
     if(!menu && !paused) controls.update(dt)
     camera.updateMatrix()
-    if(!motion && !dirty && lastPose.equals(camera.matrix)) {
+    // Reduced motion may skip idle frames, never a moving seal or a live trap.
+    const busy=run && (run.hazards.busy.size || now<animateUntil ||
+      run.seals.all.some(s=>s.solved && s.state.lift<1) ||
+      run.seals.chests.some(c=>c.opened && c.lid<1))
+    if(!busy && !motion && !dirty && lastPose.equals(camera.matrix)) {
       if(run && !paused) drawMap(events.mapCanvas(),camera.position,camera.rotation.y,expanded)
       return
     }
@@ -116,6 +148,8 @@ export async function createEngine(canvas,events) {
         const next=expedition && buildDungeon(expedition,kit,archive.shared)
         clearDungeon()
         run=expedition
+        stamp=''
+        savedAt=0
         if(run) {
           dungeon=next
           dungeon.quality(profiles[quality][2])

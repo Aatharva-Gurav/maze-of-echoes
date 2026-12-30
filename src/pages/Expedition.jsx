@@ -14,7 +14,7 @@ function Sigil({rank}) {
   </svg>
 }
 
-export function ExpeditionSetup({close,start,training,ready}) {
+export function ExpeditionSetup({close,start,training,ready,saved,resume,remove}) {
   const ref=useRef(null)
   const [difficulty,choose]=useState('Standard')
   const [seed,setSeed]=useState('')
@@ -32,7 +32,12 @@ export function ExpeditionSetup({close,start,training,ready}) {
   }
   return <dialog className="setup" ref={ref} aria-labelledby="choose" onCancel={close}>
     <button className="close" aria-label="Close" onClick={close}><Icon name="Close"/></button>
-    <small>Archive of Echoes</small>
+    {saved && <section className="previous">
+      <small>Resume previous run · {saved.layout.difficulty} · {saved.summary().time}</small>
+      <button className="action" disabled={!ready} onClick={resume}>Continue Expedition</button>
+      <button onClick={remove}>Delete save</button>
+    </section>}
+    <small>{saved?'New Expedition':'Archive of Echoes'}</small>
     <h2 id="choose">Choose difficulty</h2>
     <form onSubmit={submit}>
       <div className="difficulties">
@@ -61,15 +66,25 @@ export function ExpeditionSetup({close,start,training,ready}) {
 export function ExpeditionHud({run,mapRef,expanded}) {
   const [stats,setStats]=useState(()=>run.summary())
   useEffect(()=>{
-    const timer=setInterval(()=>setStats(run.summary()),250)
+    const timer=setInterval(()=>setStats(run.summary()),100)
     return ()=>clearInterval(timer)
   },[run])
+  const near=run.seals.all.slice(1).find(({room})=>Math.hypot(run.pose.x-room.x*6,run.pose.z-room.z*6)<9)
+  const objective=!run.seals.rune.solved?'Read the standing tablet · Break the rune seal'
+    : near && !near.solved?near.name+' · '+near.state.progress+' / '+near.solution.length+' · Read the tablet'
+    :'Find the exit portal · Shards are optional'
   return <>
     <div className="runStats">
       <b>◇</b> {stats.collected} / {run.layout.shards.length} Echo Shards
       <time>{stats.time}</time>
     </div>
-    <aside>Find the exit portal · Shards are optional</aside>
+    <aside className="objective">{objective}</aside>
+    <div className={run.ui.target?'reticle active':'reticle'}/>
+    <div className="callout">
+      {run.hazards.alert && <div className="notice">{run.hazards.alert}</div>}
+      {run.ui.ttl>0 && <div className="notice">{run.ui.message}</div>}
+      {run.ui.target && <div><kbd>E</kbd>{run.ui.target.prompt}</div>}
+    </div>
     <div className={expanded?'atlas large':'atlas'}>
       {expanded && <h2>Explored · {stats.percent}%</h2>}
       <canvas ref={mapRef} aria-label="Explored map" width={expanded?800:320} height={expanded?800:320}/>
@@ -84,14 +99,21 @@ export function ExpeditionHud({run,mapRef,expanded}) {
 
 export function Results({run,start,training,home}) {
   const {seed,difficulty,shards}=run.layout
-  const {collected,time,percent}=run.summary()
+  const {collected,time,percent,score,optional,discovered,opened,solved,encounters,hits}=run.summary()
   return <>
     <small>{difficulty} · Seed {seed}</small>
     <dl>
       <dt>Completion time</dt><dd>{time}</dd>
       <dt>Echo Shards</dt><dd>{collected} / {shards.length}</dd>
+      <dt>Puzzles solved</dt><dd>{solved} / 3</dd>
+      <dt>Vaults discovered</dt><dd>{discovered} / {run.seals.chests.length}</dd>
+      <dt>Relics recovered</dt><dd>{opened}</dd>
+      <dt>Traps triggered · Hits</dt><dd>{encounters} · {hits}</dd>
+      <dt>Optional objectives</dt><dd>{optional} / {2+shards.length+run.seals.chests.length}</dd>
       <dt>Explored</dt><dd>{percent}%</dd>
+      <dt>Expedition score</dt><dd>{score}</dd>
     </dl>
+    <div className="legend">150 per puzzle · 250 per relic · 100 per shard · 1 per percent explored. Each hit adds 5 seconds.</div>
     <button className="action primary" onClick={()=>start(difficulty,newSeed(seed))}>Explore Another Maze</button>
     <button className="action" onClick={()=>start(difficulty,seed)}>Replay Same Maze</button>
     <button className="action" onClick={training}>Return to Training Hall</button>

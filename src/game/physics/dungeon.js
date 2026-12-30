@@ -84,6 +84,7 @@ export function collision(layout, {boxes}=fixtures(layout)) {
       !layout.grid[Math.round(z/TILE)*size+Math.round(x/TILE)]) return true
     const nearby=buckets.get(Math.floor(z/TILE)*size+Math.floor(x/TILE))
     return nearby?.some(b=>{
+      if(b.open) return false
       const dx=Math.max(0,Math.abs(b.x-x)-b.w/2)
       const dz=Math.max(0,Math.abs(b.z-z)-b.d/2)
       return dx*dx+dz*dz<RADIUS*RADIUS
