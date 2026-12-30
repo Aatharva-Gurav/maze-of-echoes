@@ -51,12 +51,12 @@ export function createSound() {
   }
   return {
     unlock,volume,cue,
-    update({x,z},time) {
+    update({x,z},time,level) {
       if(!context) return
       const distance=list=>Math.min(...list.map(([a,b])=>Math.hypot(x-a,z-b)))
       wind.gain.value=.115+.035*Math.sin(time*.4)
-      hum.gain.value=.48/(1+distance(gates))*(1+.12*Math.sin(time*2))
-      crackle.gain.value=(.04+Math.random()**6*.14)/(1+distance(fires)**2)
+      hum.gain.value=.48/(1+distance(level?.gates ?? gates))*(1+.12*Math.sin(time*2))
+      crackle.gain.value=(.04+Math.random()**6*.14)/(1+distance(level?.fires ?? fires)**2)
     },
     dispose() { context?.close() },
   }

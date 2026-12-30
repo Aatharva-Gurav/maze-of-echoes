@@ -97,7 +97,7 @@ export async function createArchive() {
   })
   const ordered=fires.slice()
   return {
-    scene,
+    scene, shared:{materials,gateway:gateway.scene,kit:kit.scene},
     animate(t,position) {
       portal.material.uniforms.time.value=t
       runes.forEach(material=>material.emissiveIntensity=.82+.18*Math.sin(t*1.7))

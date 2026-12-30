@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { fires, crystals, gates } from '../physics/level'
 
-function glowTexture() {
+export function glowTexture() {
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=128
   const ctx=canvas.getContext('2d')

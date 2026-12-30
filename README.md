@@ -1,6 +1,6 @@
-# Maze of Echoes · Night Court
+# Maze of Echoes · Vaults of the Deep
 
-Phase 2 is a first-person exploration level for a desktop browser with WebGL 2. It runs locally with no accounts, keys, remote asset requests or gameplay services.
+A local first-person exploration game for a desktop browser with WebGL 2. Start an expedition or revisit the handcrafted Night Court in the Training Hall. There are no online services or accounts. No API key is required.
 
 ## Run it
 
@@ -11,31 +11,40 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open the Local URL that Vite prints. After the initial install, only the second command is needed. Press Ctrl+C in that terminal to stop Vite. Run `npm.cmd run build` followed by `npm.cmd run preview` for the production build. Run `node --test tests/level.test.js tests/movement.test.js` to test the level without a browser.
+Open the Local URL printed by Vite. After the initial install only the second command is needed. Press Ctrl+C in that terminal to stop Vite. Run `npm.cmd run build` followed by `npm.cmd run preview` for the production build. Run `node --test tests/*.test.js` for the automated checks.
 
-## First visit
+## First expedition
 
-1. Select Play. The browser may request permission to capture your mouse. Mouse movement turns the camera. Drag or use the left and right arrows if lock is unavailable.
-2. Move with WASD, hold Shift to sprint and press Escape to pause. Resume requests pointer lock again.
-3. The blue gateway behind the statues marks the entrance. Walk forward to the bronze circle. Turn right through the arch and follow the passage around the left bend. Approach the central steps beneath the teal gateway.
-4. Choose Explore again or Back to menu. The other four menu features remain previews.
+1. Choose Play and pick Beginner, Standard or Expert. Leave Maze seed blank to roll a new layout or enter a number between 0 and 4294967295. Standard seed 847291 is a good example. The same difficulty and seed reproduce the dungeon in this version.
+2. Start Expedition. Allow mouse capture when asked. Move with WASD, sprint with Shift and turn with the mouse. Drag or use left/right arrows if mouse capture is unavailable.
+3. The starting gateway is behind you. Find the teal exit portal. Golden Echo Shards are optional and collected automatically when approached.
+4. The map faces north. M switches between the corner map and the expanded map without pausing. Unseen tiles stay hidden. The explored percentage counts discovered walkable tiles, including nearby paths. The timer counts active play. Escape pauses and releases the mouse.
+5. On completion, replay the same layout, roll a different seed at the same difficulty, enter training or return home. Only preferences persist across reloads.
 
-Graphics quality changes the render scale cap, cached directional shadow map and particle count. Low uses 0.68, no shadows and 180 particles. Medium uses 1, 1024 and 480. High uses 1.5, 2048 and 900. Device pixel ratio can cap resolution further. Motion starts from your system preference. Mute, volume, sensitivity, motion and graphics quality are stored locally under archive-settings when browser storage is available.
+| Difficulty | Grid | Rooms | Extra connections | Secret rooms | Shards |
+| --- | --- | --- | --- | --- | --- |
+| Beginner | 17 × 17 | 5 | 6 | 1 | 3 |
+| Standard | 25 × 25 | 8 | 10 | 1 | 5 |
+| Expert | 33 × 33 | 12 | 16 | 2 | 8 |
 
-## How it fits together
+## How the dungeon works
 
-- React in src/app/App.jsx owns navigation and preferences. src/components/Panel.jsx handles dialogs.
-- src/game/core/engine.js owns one renderer, animation loop and camera. Menu framing and the first-person pose share the same world. The game stops moving on pause or loss of focus.
-- src/game/physics/level.js defines floor areas, wall segments, pillars, braziers, arch supports and both gateways. Measurements are metres. A 32 cm player radius stays outside boxes and discs. Movement is split into steps up to 10 cm. Only X and Z change, keeping eyes 1.65 m high. The gate steps are solid, with the exit trigger just in front.
-- src/game/controls/movement.js handles mouse capture and keyboard input. No physics library is needed for this flat walkable surface.
-- src/game/scenes/archive.js loads local assets and sets up materials and lights. hall.js places repeated meshes in batches. atmosphere.js provides particles and glow. portal.js animates clouds in a shader.
-- src/game/audio/sound.js makes nonmusical sound effects locally after a button press. Each continuous source is created once. Master gain handles mute and volume. The sound context closes on disposal.
+- src/game/generation creates the layout with a seeded random stream. Kruskal's algorithm connects odd grid points after joining each room's internal cells. Spare edges make loops. A secret room gets one approach. A breadth-first search visits every reachable tile before rendering.
+- src/game/physics/dungeon.js derives collision from the same openings and placements as the scene. A 32 cm radius moves in steps no longer than 10 cm. Walkable surfaces are flat. The exit triggers at the steps. The original training collision remains in level.js.
+- src/game/world streams the nearest five connected tile steps, filters them against the camera view and draws repeated pieces in batches. It shares materials with the Training Hall and disposes of run-specific instances and effects on reset.
+- src/game/systems/expedition.js owns timer, discovery and shard state. src/game/map/minimap.js caches discovered tile artwork. The moving arrow is drawn separately.
+- src/pages/Expedition.jsx provides setup, HUD and results. src/game/core/engine.js switches the camera and controls between the two environments in a single loop.
+- See [kit exports and art briefs](docs/phase-3-higgsfield-assets.md) for panel origins, connections, PBR maps and the Higgsfield source. Rebuild with `node tools/export-kit.js`.
 
-## Asset record
+## Training Hall
 
-- public/gateway.glb is the original [Higgsfield Archive Gateway](https://higgsfield.ai/3d-jutsu/735794f4-4cf0-4cea-b0df-70e3ca9f6fd6), revision 1. Its Azure and Runes parts use animated emission.
-- public/court.glb is the original [Higgsfield Night Court kit](https://higgsfield.ai/3d-jutsu/5c686404-d262-4303-a585-68801c59e0cf), revision 2. The game reads Colonnade, Censer and Watcher from the file. Camera and lights in the export are ignored.
-- schist.png (sRGB base colour), relief.png (linear tangent normal) and wear.png (linear red occlusion and green roughness) are matching 768 px procedural images from the Night Court hosted project, operation stone-maps. Bronze uses a separate metalness factor. Reference images were used for direction only. No Fab or Bridge content is bundled.
+Select Play → Training Hall. Walk to the bronze circle in front of the blue gateway. Turn right through the arch and follow the passage around the left bend. Approach the steps beneath the teal gateway. This is the original Phase 2 course.
+
+## Preferences and scope
+
+Graphics quality changes the render scale cap and particle count. The Training Hall also uses a cached directional shadow map. Low uses 0.68, no directional shadows and 180 particles. Medium uses 1, 1024 and 480. High uses 1.5, 2048 and 900. Device pixel ratio can cap resolution further. Motion starts from the system setting. Mute, volume, mouse sensitivity and graphics preferences are saved locally when browser storage is available.
+
+The existing audio engine starts on a button press and uses synthesized sounds. Multiplayer, daily challenges, leaderboards and profile remain previews. There is no persistent progress or online play.
 
 ## Optional recorded sound replacements
 
@@ -53,4 +62,4 @@ These are production briefs for Higgsfield, not references to files that ship. N
 | Exit | 1.5 s soft rushing air gathering into a deep spatial impact, short reverb. |
 | Interface | Two separate 0.15 s restrained bronze latch clicks, light selection and heavier confirmation. |
 
-The current build uses synthesized wind, proximity hum, fire noise, steps and short feedback effects. It has no recorded room echoes, separate music, network play, procedural maze, accounts or progression.
+The current build uses synthesized wind, proximity hum, fire noise, steps and short feedback effects. It has no recorded room echoes or separate music.

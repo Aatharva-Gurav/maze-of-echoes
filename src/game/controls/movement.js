@@ -1,8 +1,9 @@
-import { atExit, move, start } from '../physics/level.js'
+import * as training from '../physics/level.js'
 
 export function bindMovement(canvas, camera, events) {
   const held = new Set()
-  const player = {...start}
+  let world=training
+  const player = {...world.start}
   let active=false, sensitivity=1, stride=0, dragging=false
   const listeners = new AbortController()
   function listen(target,type,fn) {
@@ -44,6 +45,7 @@ export function bindMovement(canvas, camera, events) {
   listen(window,'keydown',event=>{
     if (!active || event.ctrlKey || event.metaKey) return
     if (event.code==='Escape') return pause()
+    if (event.code==='KeyM' && !event.repeat) events.map?.()
     held.add(event.code)
   })
   listen(window,'keyup',event=>held.delete(event.code))
@@ -52,9 +54,10 @@ export function bindMovement(canvas, camera, events) {
     camera.rotation.set(player.pitch,player.yaw,0,'YXZ')
   }
   return {
-    start(reset) {
+    start(reset, level=training) {
       if(reset) {
-        Object.assign(player,start)
+        world=level
+        Object.assign(player,world.start)
         stride=0
       }
       active=true
@@ -71,12 +74,13 @@ export function bindMovement(canvas, camera, events) {
       const speed=held.has('ShiftLeft')||held.has('ShiftRight') ? 5.4 : 3.2
       const step=dt*speed/Math.max(1,Math.hypot(forward,right))
       const {x,z,yaw}=player
-      move(player,step*(right*Math.cos(yaw)-forward*Math.sin(yaw)),
+      world.move(player,step*(right*Math.cos(yaw)-forward*Math.sin(yaw)),
         -step*(forward*Math.cos(yaw)+right*Math.sin(yaw)))
       stride+=Math.hypot(player.x-x,player.z-z)
       if(stride>1.42) { events.footstep(); stride=0 }
       pose()
-      if(atExit(player)) { stop(); events.complete() }
+      events.visit?.(player)
+      if(world.atExit(player)) { stop(); events.complete() }
     },
     stop,
     dispose() { stop(); listeners.abort() },

@@ -3,6 +3,10 @@ import MainMenu from '../pages/MainMenu'
 import Panel from '../components/Panel'
 import Icon from '../components/Icon'
 import { createSound } from '../game/audio/sound'
+import { ExpeditionSetup, ExpeditionHud, Results } from '../pages/Expedition'
+import { generate } from '../game/generation/generator'
+import { createRun } from '../game/systems/expedition'
+import '../styles/expedition.css'
 
 function preferences() {
   const defaults={quality:'Medium',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -25,6 +29,10 @@ export default function App() {
   const [ready,setReady]=useState(false)
   const [error,setError]=useState('')
   const [fallback,setFallback]=useState(false)
+  const [kitReady,setKitReady]=useState(false)
+  const [run,setRun]=useState(null)
+  const [expanded,setExpanded]=useState(false)
+  const mapRef=useRef(null)
 
   useEffect(()=>{
     let cancelled=false
@@ -35,6 +43,8 @@ export default function App() {
       if(cancelled) return
       const game=await createEngine(canvas.current,{
         sound:audio,
+        map:setExpanded,
+        mapCanvas:()=>mapRef.current,
         footstep:()=>audio.cue('footstep'),
         pause:()=>{ engine.current.stop(false); setScreen('paused') },
         complete:()=>{
@@ -48,6 +58,13 @@ export default function App() {
       if(cancelled) return game.dispose()
       engine.current=game
       setReady(true)
+      try {
+        await game.prepare()
+        if(!cancelled) setKitReady(true)
+      } catch(reason) {
+        console.error(reason)
+        if(!cancelled) setError('Dungeon kit unavailable. Reload to retry or use the Training Hall.')
+      }
     }
     load().catch(reason=>{
       console.error(reason)
@@ -66,14 +83,22 @@ export default function App() {
     try { localStorage.setItem('archive-settings',JSON.stringify(settings)) } catch { /* Session only */ }
   },[ready,settings])
 
-  function play(reset) {
+  function play(reset,expedition=null) {
+    engine.current.play(reset,expedition)
+    setExpanded(false)
+    setPanel(null)
+    if(reset) setRun(expedition)
     setScreen('playing')
-    engine.current.play(reset)
     if(reset) sound.current.cue('rune')
   }
+  function start(difficulty,seed) {
+    play(true,createRun(generate(difficulty,seed)))
+  }
+  const training=()=>play(true)
   function home() {
     engine.current.stop(true)
     setScreen('home')
+    setRun(null)
     setFallback(false)
   }
   function select(event) {
@@ -86,26 +111,32 @@ export default function App() {
   return <div className={isHome?'home':'game'} onClickCapture={select}>
     <canvas ref={canvas} aria-label="Archive of Echoes"/>
     {isHome && <>
-      <MainMenu ready={ready} onChoose={name=>name==='Play'?play(true):setPanel(name)}/>
-      <footer>v0.2.0 <i/> Night Court</footer>
+      <MainMenu ready={ready} onChoose={setPanel}/>
+      <footer>v0.3.0 <i/> Vaults of the Deep</footer>
       {document.fullscreenEnabled && <button className="expand" aria-label="Toggle fullscreen"
         onClick={()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
           .catch(()=>setError('Fullscreen unavailable.'))}><Icon name="Fullscreen"/></button>}
     </>}
     {screen==='playing' && <main className="hud">
       <div className="reticle"/>
-      <aside>Follow the blue crystals through the right arch</aside>
-      <div className="keys">WASD · Move　 Shift · Sprint　 {fallback?'Drag or ← →':'Mouse'} · Look　 Esc · Pause</div>
+      {run ? <ExpeditionHud {...{run,mapRef,expanded}}/> :
+        <aside>Follow the blue crystals through the right arch</aside>}
+      <div className="keys">WASD · Move　 Shift · Sprint　 {fallback?'Drag or ← →':'Mouse'} · Look　 {run && 'M · Map　'}Esc · Pause</div>
     </main>}
     {(!ready || error) && <div className="status" role="status">{error || 'Opening the Archive…'}</div>}
-    {panel ? <Panel title={panel} close={()=>setPanel(null)} settings={settings}
+    {panel==='Play' ? <ExpeditionSetup ready={kitReady} close={()=>setPanel(null)} {...{start,training}}/>
+    : panel ? <Panel title={panel} close={()=>setPanel(null)} settings={settings}
       change={(key,value)=>setSettings(current=>({...current,[key]:value}))}/>
+    : screen==='complete' && run ? <Panel title="Maze completed">
+      <Results {...{run,start,training,home}}/>
+    </Panel>
     : screen==='paused' || screen==='complete' ? <Panel title={screen==='paused'?'Paused':'Archive reached'}>
       {screen==='complete' && <p>You found the far gateway.</p>}
       <button className="action" onClick={()=>play(screen==='complete')}>
         {screen==='paused'?'Resume':'Explore again'}
       </button>
       {screen==='paused' && <button className="action" onClick={()=>setPanel('Settings')}>Settings</button>}
+      {screen==='paused' && run && <button className="action" onClick={()=>start(run.layout.difficulty,run.layout.seed)}>Restart Expedition</button>}
       <button className="action" onClick={home}>Back to menu</button>
     </Panel> : null}
   </div>

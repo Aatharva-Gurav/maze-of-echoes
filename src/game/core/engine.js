@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { createArchive } from '../scenes/archive'
 import { bindMovement } from '../controls/movement'
+import { loadKit } from '../world/kit'
+import { buildDungeon } from '../world/builder'
+import { createMap } from '../map/minimap'
 
 const profiles = {
   Low: [.68,0,180],
@@ -19,9 +22,26 @@ export async function createEngine(canvas,events) {
   let archive
   try { archive=await createArchive() }
   catch(error) { renderer.dispose(); throw error }
-  const controls=bindMovement(canvas,camera,events)
+  let dungeon,run,drawMap,expanded=false,disposed=false,kit
+  const controls=bindMovement(canvas,camera,{
+    ...events,
+    visit(player) {
+      if(run?.visit(player)) events.sound.cue('rune')
+    },
+    map() {
+      if(run) {
+        expanded=!expanded
+        events.map(expanded)
+      }
+    },
+    complete() {
+      run?.finish()
+      events.complete()
+    },
+  })
   let menu=true, paused=false, dirty=true, last=0, elapsed=0
   let quality, motion=true
+  const lastPose=new T.Matrix4()
 
   function resize() {
     const width=canvas.clientWidth, height=canvas.clientHeight
@@ -49,6 +69,7 @@ export async function createEngine(canvas,events) {
       renderer.shadowMap.enabled=!!size
       renderer.shadowMap.needsUpdate=true
       archive.quality(size,count)
+      dungeon?.quality(count)
       resize()
     }
     dirty=true
@@ -57,33 +78,71 @@ export async function createEngine(canvas,events) {
     const dt=Math.min(.06,(now-last)/1000)
     last=now
     if(!dirty && (paused || (menu && !motion))) return
-    dirty=false
     if(!menu && !paused) controls.update(dt)
+    camera.updateMatrix()
+    if(!motion && !dirty && lastPose.equals(camera.matrix)) {
+      if(run && !paused) drawMap(events.mapCanvas(),camera.position,camera.rotation.y,expanded)
+      return
+    }
+    lastPose.copy(camera.matrix)
+    dirty=false
     if(motion && !paused) elapsed+=dt
-    archive.animate(elapsed,camera.position)
-    events.sound.update(camera.position,now/1000)
-    renderer.render(archive.scene,camera)
+    const active=dungeon ?? archive
+    active.animate(elapsed,camera.position,camera)
+    events.sound.update(camera.position,now/1000,dungeon?.audio)
+    renderer.render(active.scene,camera)
+    if(run && !paused) {
+      run.resume()
+      drawMap(events.mapCanvas(),camera.position,camera.rotation.y,expanded)
+    }
+  }
+  function clearDungeon() {
+    dungeon?.dispose()
+    dungeon=run=drawMap=undefined
+    expanded=false
+    renderer.shadowMap.needsUpdate=true
   }
   window.addEventListener('resize',resize)
   renderer.setAnimationLoop(frame)
   return {
     configure,
-    play(reset) {
+    async prepare() {
+      const loaded=await loadKit()
+      if(disposed) loaded.dispose()
+      else kit=loaded
+    },
+    play(reset,expedition) {
+      if(reset) {
+        const next=expedition && buildDungeon(expedition,kit,archive.shared)
+        clearDungeon()
+        run=expedition
+        if(run) {
+          dungeon=next
+          dungeon.quality(profiles[quality][2])
+          drawMap=createMap(run)
+        }
+      }
       menu=false
       paused=false
-      controls.start(reset)
+      controls.start(reset,dungeon?.world)
       resize()
     },
     stop(home) {
       controls.stop()
+      run?.pause()
+      if(home) clearDungeon()
+      else expanded=false
       menu=home
       paused=!home
       resize()
     },
     dispose() {
+      disposed=true
       renderer.setAnimationLoop(null)
       window.removeEventListener('resize',resize)
       controls.dispose()
+      clearDungeon()
+      kit?.dispose()
       archive.dispose()
       renderer.dispose()
     },
