@@ -1,4 +1,6 @@
-# Maze of Echoes · Fivefold Seal
+# Maze of Echoes · Sentinel’s Trial
+
+Choose **Play → Training Hall** to try [Phase 5 combat](docs/COMBAT-SYSTEM.md). See the [roadmap](docs/MASTER-ROADMAP.md), [asset guide](docs/ASSET-PIPELINE.md), [export inventory](docs/EXPORTS.md) and [verification notes](docs/TESTING.md). The city, forest, hall and Guardian remain standalone assets outside the production build.
 
 A local first-person exploration game for a desktop browser with WebGL 2. Start an expedition or revisit the handcrafted Night Court in the Training Hall. There are no online services or accounts. No API key is required.
 

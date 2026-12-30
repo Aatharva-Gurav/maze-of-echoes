@@ -1,0 +1,5 @@
+# Sources and usage
+
+The authored [Higgsfield armoury](https://higgsfield.ai/3d-jutsu/b9948068-87c1-4d9e-a461-7792cf659c1b) revision 3 supplies the characters and props. Its Blender operations produced the alloy and bark maps and foliage atlas. The [Night Court](https://higgsfield.ai/3d-jutsu/5c686404-d262-4303-a585-68801c59e0cf) supplies the existing stone maps. Environment geometry, rigging, animation tracks and Web Audio effects were authored for this project. Reference images informed design and are excluded from exports. No stock recordings, purchased assets or external character meshes were added. No new redistribution license is granted here.
+
+The [Quixel Mossy Forest Rock listing](https://www.fab.com/listings/91e54bdc-320e-4b35-99cb-909bf8b1d40f) offers GLB. No entitlement or connected Bridge library was verified. No Fab files were imported. The [Fab Standard License summary](https://www.fab.com/eula) restricts redistribution of standalone assets. Before using a scan, verify the actual license and export format, keep the receipt and check browser size. Restrict any licensed source files to the permitted scope.

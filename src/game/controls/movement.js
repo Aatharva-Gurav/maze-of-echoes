@@ -14,6 +14,7 @@ export function bindMovement(canvas, camera, events) {
     stop()
   }
   function stop() {
+    world.input?.('release',player)
     active=false
     dragging=false
     held.clear()
@@ -33,8 +34,18 @@ export function bindMovement(canvas, camera, events) {
       else events.locked()
     } else if (active) pause()
   })
-  listen(canvas,'mousedown',()=>{ if(active) dragging=true })
-  listen(window,'mouseup',()=>{ dragging=false })
+  const forward=()=>held.has('KeyW')-held.has('KeyS')
+  const right=()=>held.has('KeyD')-held.has('KeyA')
+  listen(canvas,'contextmenu',event=>{if(active&&world.input)event.preventDefault()})
+  listen(canvas,'mousedown',event=>{
+    if(!active)return
+    dragging=true
+    if(event.button===0||event.button===2)world.input?.(event.button?'guard':'attack',player)
+  })
+  listen(window,'mouseup',event=>{
+    dragging=false
+    if(active&&event.button===2)world.input?.('release',player)
+  })
   listen(document,'mousemove',event=>{
     if (!active || (!dragging && document.pointerLockElement!==canvas)) return
     const factor=.002*sensitivity
@@ -47,6 +58,10 @@ export function bindMovement(canvas, camera, events) {
     if (event.code==='Escape') return pause()
     if (event.code==='KeyM' && !event.repeat) events.map?.()
     if (event.code==='KeyE' && !event.repeat) return events.interact?.(player)
+    if(world.input&&!event.repeat){
+      if(event.code==='Space')event.preventDefault()
+      world.input(event.code,player,forward(),right())
+    }
     held.add(event.code)
   })
   listen(window,'keyup',event=>held.delete(event.code))
@@ -68,15 +83,19 @@ export function bindMovement(canvas, camera, events) {
     setSensitivity(value) { sensitivity=value },
     update(dt) {
       if(!active) return
-      const forward=held.has('KeyW')-held.has('KeyS')
-      const right=held.has('KeyD')-held.has('KeyA')
+      const f=forward(),r=right()
       const turn=held.has('ArrowLeft')-held.has('ArrowRight')
       player.yaw+=turn*dt*1.65
-      const speed=held.has('ShiftLeft')||held.has('ShiftRight') ? 5.4 : 3.2
-      const step=dt*speed*(world.speed?.()??1)/Math.max(1,Math.hypot(forward,right))
+      const sprint=held.has('ShiftLeft')||held.has('ShiftRight')
       const {x,z,yaw}=player
-      world.move(player,step*(right*Math.cos(yaw)-forward*Math.sin(yaw)),
-        -step*(forward*Math.cos(yaw)+right*Math.sin(yaw)))
+      const len=Math.max(1,Math.hypot(f,r))
+      const dx=(r*Math.cos(yaw)-f*Math.sin(yaw))/len
+      const dz=-(f*Math.cos(yaw)+r*Math.sin(yaw))/len
+      if(world.step)world.step(player,dt,dx,dz,sprint)
+      else {
+        const step=dt*(sprint?5.4:3.2)*(world.speed?.()??1)
+        world.move(player,step*dx,step*dz)
+      }
       stride+=Math.hypot(player.x-x,player.z-z)
       if(stride>1.42) { events.footstep(); stride=0 }
       events.visit?.(player,dt)

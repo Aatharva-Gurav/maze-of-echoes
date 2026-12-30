@@ -1,0 +1,15 @@
+.sparring {position:absolute;inset:0;text-shadow:0 2px 4px #000;background:linear-gradient(0deg,#030918ed,transparent 25%,transparent 83%,#040914ba)}
+.sparring.hurt {box-shadow:inset 0 0 12vh #cd3227bb}
+.sparring b {font:400 clamp(14px,1.65vw,24px) Georgia,serif;letter-spacing:.09em;color:#ffedc7;font-variant:small-caps}
+.challenger {position:absolute;top:5%;left:50%;transform:translateX(-50%);text-align:center;width:min(390px,63vw);color:#ffe8bf}
+.track {border:1px solid #c8ae77aa;box-shadow:0 0 0 2px #030a16cc;background:#130e12c9;padding:2px;height:11px;margin:6px 0 10px}
+.track>div {height:100%;background:linear-gradient(#ff9976,#b43b34 64%,#812925)}
+.challenger .track {height:9px;margin:10px auto 12px}
+.vitals,.loadout {position:absolute;bottom:10.5%;font-size:clamp(12px,1.2vw,17px)}
+.vitals {left:4%;width:min(26vw,288px)}
+.vitals span {float:right;font-variant-numeric:tabular-nums}
+.vitals .track:last-child>div {background:linear-gradient(#9cf4eb,#35a29e 74%,#288684)}
+.loadout {right:4%;text-align:right;line-height:2}
+.duel-keys {position:absolute;bottom:2%;width:100%;text-align:center;color:#c6d2e3;font:clamp(11px,1vw,15px)/1.6 Georgia,serif}
+.hitmark {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:48px;color:#ffda96}
+@media(max-width:650px){.vitals,.loadout{bottom:16%}.duel-keys{padding:0 6%}.vitals{width:37vw}}

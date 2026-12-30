@@ -57,7 +57,7 @@ export function ExpeditionSetup({close,start,training,ready,saved,resume,remove}
       <button className="action primary" disabled={!ready}>{ready?'Start Expedition':'Preparing the vaults…'}</button>
     </form>
     <div className="links">
-      <button onClick={training}>Training Hall</button>
+      <button disabled={!training} onClick={training}>Training Hall{!training?' · Loading…':''}</button>
       <button onClick={close}>Return to Menu</button>
     </div>
   </dialog>
@@ -116,7 +116,7 @@ export function Results({run,start,training,home}) {
     <div className="legend">150 per puzzle · 250 per relic · 100 per shard · 1 per percent explored. Each hit adds 5 seconds.</div>
     <button className="action primary" onClick={()=>start(difficulty,newSeed(seed))}>Explore Another Maze</button>
     <button className="action" onClick={()=>start(difficulty,seed)}>Replay Same Maze</button>
-    <button className="action" onClick={training}>Return to Training Hall</button>
+    <button className="action" disabled={!training} onClick={training}>Return to Training Hall</button>
     <button className="action" onClick={home}>Main Menu</button>
   </>
 }

@@ -9,6 +9,7 @@ import { createRun } from '../game/systems/expedition'
 import '../styles/expedition.css'
 import '../styles/mechanisms.css'
 import Mechanism from '../components/Mechanism'
+import CombatHud from '../components/CombatHud'
 import { loadSave, saveRun, deleteSave } from '../game/systems/save'
 
 function preferences() {
@@ -33,6 +34,9 @@ export default function App() {
   const [error,setError]=useState('')
   const [fallback,setFallback]=useState(false)
   const [kitReady,setKitReady]=useState(false)
+  const [trainingReady,setTrainingReady]=useState(false)
+  const combat=useRef(null)
+  const trainingLoad=useRef(null)
   const [run,setRun]=useState(null)
   const [expanded,setExpanded]=useState(false)
   const [target,inspect]=useState(null)
@@ -49,6 +53,8 @@ export default function App() {
       if(cancelled) return
       const game=await createEngine(canvas.current,{
         sound:audio,
+        combat:state=>{combat.current=state},
+        defeat:()=>{engine.current.stop(false);setScreen('defeat')},
         map:setExpanded,
         inspect:item=>{
           engine.current.stop(false)
@@ -94,6 +100,14 @@ export default function App() {
     sound.current.volume(settings)
     try { localStorage.setItem('archive-settings',JSON.stringify(settings)) } catch { /* Session only */ }
   },[ready,settings])
+  useEffect(()=>{
+    if(panel!=='Play'||!ready||trainingLoad.current)return
+    trainingLoad.current=engine.current.prepareTraining().then(()=>setTrainingReady(true)).catch(reason=>{
+      console.error(reason)
+      trainingLoad.current=null
+      setError('Training equipment unavailable. Reopen Play to retry.')
+    })
+  },[panel,ready])
 
   function play(reset,expedition=null) {
     engine.current.play(reset,expedition)
@@ -107,7 +121,7 @@ export default function App() {
     if(!run && saved && !window.confirm('Replace your saved expedition with this new run?')) return
     play(true,createRun(generate(difficulty,seed)))
   }
-  const training=()=>play(true)
+  const training=trainingReady?()=>play(true):undefined
   function home() {
     if(run && !run.finished && !saveRun(run) && !window.confirm('Saving failed. Leave without saving?')) return
     engine.current.stop(true)
@@ -127,16 +141,17 @@ export default function App() {
     <canvas ref={canvas} aria-label="Archive of Echoes"/>
     {isHome && <>
       <MainMenu ready={ready} onChoose={setPanel}/>
-      <footer>v0.4.0 <i/> Fivefold Seal</footer>
+      <footer>v0.5.0 <i/> Sentinel’s Trial</footer>
       {document.fullscreenEnabled && <button className="expand" aria-label="Toggle fullscreen"
         onClick={()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
           .catch(()=>setError('Fullscreen unavailable.'))}><Icon name="Fullscreen"/></button>}
     </>}
     {screen==='playing' && <main className="hud">
       {!run && <div className="reticle"/>}
-      {run ? <ExpeditionHud {...{run,mapRef,expanded}}/> :
-        <aside>Follow the blue crystals through the right arch</aside>}
-      <div className="keys">WASD · Move　 Shift · Sprint　 {fallback?'Drag or ← →':'Mouse'} · Look　 {run && 'M · Map　'}Esc · Pause</div>
+      {run ? <>
+        <ExpeditionHud {...{run,mapRef,expanded}}/>
+        <div className="keys">WASD · Move　 Shift · Sprint　 {fallback?'Drag or ← →':'Mouse'} · Look　 M · Map　 Esc · Pause</div>
+      </> : <CombatHud state={combat.current} fallback={fallback}/>}
     </main>}
     {(!ready || error) && <div className="status" role="status">{error || 'Opening the Archive…'}</div>}
     {screen==='inspect' ? <Mechanism target={target} run={run} sound={sound.current} close={()=>{
@@ -156,12 +171,17 @@ export default function App() {
     : screen==='complete' && run ? <Panel title="Maze completed">
       <Results {...{run,start,training,home}}/>
     </Panel>
+    : screen==='defeat' ? <Panel title="You fell in the hall">
+      <button className="action" onClick={training}>Respawn</button>
+      <button className="action" onClick={home}>Back to menu</button>
+    </Panel>
     : screen==='paused' || screen==='complete' ? <Panel title={screen==='paused'?'Paused':'Archive reached'}>
       {screen==='complete' && <p>You found the far gateway.</p>}
       <button className="action" onClick={()=>play(screen==='complete')}>
         {screen==='paused'?'Resume':'Explore again'}
       </button>
       {screen==='paused' && <button className="action" onClick={()=>setPanel('Settings')}>Settings</button>}
+      {screen==='paused' && !run && <button className="action" onClick={training}>Restart training</button>}
       {screen==='paused' && run && <>
         <button className="action" onClick={()=>setSaveMessage(saveRun(run)?'Expedition saved on this device.':'Saving failed. Check browser storage.')}>Save Expedition</button>
         {saveMessage && <p role="status">{saveMessage}</p>}

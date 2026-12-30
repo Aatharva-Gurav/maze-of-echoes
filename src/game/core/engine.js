@@ -5,6 +5,8 @@ import { loadKit } from '../world/kit'
 import { buildDungeon } from '../world/builder'
 import { createMap } from '../map/minimap'
 import { saveRun } from '../systems/save'
+import { createCombat } from '../systems/combat'
+import { loadSparring } from '../scenes/sparring'
 
 const profiles = {
   Low: [.68,0,180],
@@ -24,6 +26,7 @@ export async function createEngine(canvas,events) {
   try { archive=await createArchive() }
   catch(error) { renderer.dispose(); throw error }
   let dungeon,run,drawMap,expanded=false,disposed=false,kit
+  let sparring,match
   let savedAt=0,stamp='',animateUntil=0
   function autosave() {
     const {seals,hazards}=run
@@ -40,6 +43,11 @@ export async function createEngine(canvas,events) {
   const controls=bindMovement(canvas,camera,{
     ...events,
     visit(player,dt) {
+      if(match) {
+        sparring.update(match.state,dt)
+        events.combat(match.state)
+        if(!match.state.hp)events.defeat()
+      }
       if(!run) return
       run.tick(player,dt,events.sound)
       if(run.visit(player)) {
@@ -112,7 +120,7 @@ export async function createEngine(canvas,events) {
     const busy=run && (run.hazards.busy.size || now<animateUntil ||
       run.seals.all.some(s=>s.solved && s.state.lift<1) ||
       run.seals.chests.some(c=>c.opened && c.lid<1))
-    if(!busy && !motion && !dirty && lastPose.equals(camera.matrix)) {
+    if(!match && !busy && !motion && !dirty && lastPose.equals(camera.matrix)) {
       if(run && !paused) drawMap(events.mapCanvas(),camera.position,camera.rotation.y,expanded)
       return
     }
@@ -123,12 +131,15 @@ export async function createEngine(canvas,events) {
     active.animate(elapsed,camera.position,camera)
     events.sound.update(camera.position,now/1000,dungeon?.audio)
     renderer.render(active.scene,camera)
+    if(match)sparring.draw(renderer,camera.aspect)
     if(run && !paused) {
       run.resume()
       drawMap(events.mapCanvas(),camera.position,camera.rotation.y,expanded)
     }
   }
   function clearDungeon() {
+    sparring?.show(false)
+    match=undefined
     dungeon?.dispose()
     dungeon=run=drawMap=undefined
     expanded=false
@@ -138,6 +149,11 @@ export async function createEngine(canvas,events) {
   renderer.setAnimationLoop(frame)
   return {
     configure,
+    async prepareTraining(){
+      const loaded=await loadSparring(archive.scene)
+      if(disposed)loaded.dispose()
+      else sparring=loaded
+    },
     async prepare() {
       const loaded=await loadKit()
       if(disposed) loaded.dispose()
@@ -154,11 +170,15 @@ export async function createEngine(canvas,events) {
           dungeon=next
           dungeon.quality(profiles[quality][2])
           drawMap=createMap(run)
+        }else{
+          match=createCombat(events.sound.cue)
+          sparring.show(true)
+          events.combat(match.state)
         }
       }
       menu=false
       paused=false
-      controls.start(reset,dungeon?.world)
+      controls.start(reset,dungeon?.world??match)
       resize()
     },
     stop(home) {
@@ -177,6 +197,7 @@ export async function createEngine(canvas,events) {
       controls.dispose()
       clearDungeon()
       kit?.dispose()
+      sparring?.dispose()
       archive.dispose()
       renderer.dispose()
     },

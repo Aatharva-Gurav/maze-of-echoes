@@ -38,6 +38,10 @@ export function createSound() {
   function cue(name) {
     if(!context) return
     const effect = {
+      slash:['noise',1850,.59,.32],cleave:['noise',825,.86,.58],
+      pulse:['tone',373,.19,.58],equip:['noise',3120,.16,.18],
+      evade:['noise',710,.48,.39],drink:['tone',520,.12,.53],
+      clang:['tone',1708,.14,.43],collapse:['noise',290,1.33,1.13],
       footstep:['noise',560,.8,.19], select:['tone',730,.08,.085],
       complete:['noise',1250,.22,1.2], rune:['tone',470,.12,.54],
       wrong:['tone',118,.25,.48], correct:['tone',648,.14,.56],
@@ -50,6 +54,13 @@ export function createSound() {
     const [kind,hz,level,duration]=effect
     const {source,gain}=node(kind,hz*(.94+Math.random()*.12),master)
     const t=context.currentTime
+    if(name==='pulse'||name==='drink')source.frequency.exponentialRampToValueAtTime(hz*1.7,t+duration*.74)
+    if(name==='clang'||name==='collapse') {
+      const strike=node('noise',name==='clang'?3650:760,master)
+      strike.gain.setValueAtTime(.36,t)
+      strike.gain.exponentialRampToValueAtTime(.0001,t+.19)
+      strike.source.stop(t+.2)
+    }
     gain.setValueAtTime(0,t)
     gain.linearRampToValueAtTime(level,t+.009)
     gain.exponentialRampToValueAtTime(.0001,t+duration)

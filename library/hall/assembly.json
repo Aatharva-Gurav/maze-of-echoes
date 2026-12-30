@@ -1,0 +1,677 @@
+[
+  {
+    "id": "engraved-floor",
+    "position": [
+      -9,
+      0,
+      -15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -3,
+      0,
+      -15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      3,
+      0,
+      -15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      9,
+      0,
+      -15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "vault-roof",
+    "position": [
+      0,
+      0,
+      -15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      -12,
+      0,
+      -15
+    ],
+    "yaw": 1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      -10,
+      0,
+      -15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      12,
+      0,
+      -15
+    ],
+    "yaw": -1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      10,
+      0,
+      -15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -9,
+      0,
+      -9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -3,
+      0,
+      -9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      3,
+      0,
+      -9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      9,
+      0,
+      -9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "vault-roof",
+    "position": [
+      0,
+      0,
+      -9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      -12,
+      0,
+      -9
+    ],
+    "yaw": 1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      -10,
+      0,
+      -9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "broken-gallery",
+    "position": [
+      -10.54,
+      6,
+      -9
+    ],
+    "yaw": 1.5707963267948966
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      12,
+      0,
+      -9
+    ],
+    "yaw": -1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      10,
+      0,
+      -9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "broken-gallery",
+    "position": [
+      10.54,
+      6,
+      -9
+    ],
+    "yaw": -1.5707963267948966
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -9,
+      0,
+      -3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -3,
+      0,
+      -3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      3,
+      0,
+      -3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      9,
+      0,
+      -3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "vault-roof",
+    "position": [
+      0,
+      0,
+      -3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      -12,
+      0,
+      -3
+    ],
+    "yaw": 1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      -10,
+      0,
+      -3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "torn-standard",
+    "position": [
+      -9.1,
+      10,
+      -3
+    ],
+    "yaw": 1.5707963267948966
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      12,
+      0,
+      -3
+    ],
+    "yaw": -1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      10,
+      0,
+      -3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "torn-standard",
+    "position": [
+      9.1,
+      10,
+      -3
+    ],
+    "yaw": -1.5707963267948966
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -9,
+      0,
+      3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -3,
+      0,
+      3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      3,
+      0,
+      3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      9,
+      0,
+      3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "vault-roof",
+    "position": [
+      0,
+      0,
+      3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      -12,
+      0,
+      3
+    ],
+    "yaw": 1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      -10,
+      0,
+      3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "torn-standard",
+    "position": [
+      -9.1,
+      10,
+      3
+    ],
+    "yaw": 1.5707963267948966
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      12,
+      0,
+      3
+    ],
+    "yaw": -1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      10,
+      0,
+      3
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "torn-standard",
+    "position": [
+      9.1,
+      10,
+      3
+    ],
+    "yaw": -1.5707963267948966
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -9,
+      0,
+      9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -3,
+      0,
+      9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      3,
+      0,
+      9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      9,
+      0,
+      9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "vault-roof",
+    "position": [
+      0,
+      0,
+      9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      -12,
+      0,
+      9
+    ],
+    "yaw": 1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      -10,
+      0,
+      9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "broken-gallery",
+    "position": [
+      -10.54,
+      6,
+      9
+    ],
+    "yaw": 1.5707963267948966
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      12,
+      0,
+      9
+    ],
+    "yaw": -1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      10,
+      0,
+      9
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "broken-gallery",
+    "position": [
+      10.54,
+      6,
+      9
+    ],
+    "yaw": -1.5707963267948966
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -9,
+      0,
+      15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      -3,
+      0,
+      15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      3,
+      0,
+      15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "engraved-floor",
+    "position": [
+      9,
+      0,
+      15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "vault-roof",
+    "position": [
+      0,
+      0,
+      15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      -12,
+      0,
+      15
+    ],
+    "yaw": 1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      -10,
+      0,
+      15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      12,
+      0,
+      15
+    ],
+    "yaw": -1.5707963267948966
+  },
+  {
+    "id": "cluster-column",
+    "position": [
+      10,
+      0,
+      15
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      -9,
+      0,
+      -18
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      -3,
+      0,
+      -18
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      3,
+      0,
+      -18
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "window-wall",
+    "position": [
+      9,
+      0,
+      -18
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "last-portal",
+    "position": [
+      0,
+      0,
+      -16
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "bell-tower",
+    "position": [
+      -9,
+      0,
+      18
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "broken-effigy",
+    "position": [
+      -7,
+      0,
+      -14
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "bell-tower",
+    "position": [
+      9,
+      0,
+      18
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "broken-effigy",
+    "position": [
+      7,
+      0,
+      -14
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "grand-entrance",
+    "position": [
+      0,
+      0,
+      18
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "gable",
+    "position": [
+      0,
+      15,
+      -18
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "gable",
+    "position": [
+      0,
+      14.9,
+      18
+    ],
+    "yaw": 3.141592653589793
+  },
+  {
+    "id": "processional-stairs",
+    "position": [
+      0,
+      0,
+      19
+    ],
+    "yaw": 0
+  }
+]
