@@ -1,0 +1,63 @@
+import { fires, gates } from '../physics/level'
+
+export function createSound() {
+  let context, master, wind, hum, crackle, noise
+  function node(kind, value, output) {
+    const source = kind==='noise' ? context.createBufferSource() : context.createOscillator()
+    if(kind==='noise') {
+      source.buffer=noise
+      source.loop=true
+    } else source.frequency.value=value
+    const filter=context.createBiquadFilter()
+    filter.frequency.value=value
+    const gain=context.createGain()
+    gain.gain.value=0
+    source.connect(filter).connect(gain).connect(output)
+    source.start()
+    return {source, gain:gain.gain}
+  }
+  function unlock() {
+    if(!window.AudioContext) return
+    if(!context) {
+      context=new AudioContext()
+      master=context.createGain()
+      master.gain.value=0
+      master.connect(context.destination)
+      noise=context.createBuffer(1,context.sampleRate*4,context.sampleRate)
+      const samples=noise.getChannelData(0)
+      for(let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1
+      wind=node('noise',360,master)
+      hum=node('tone',77,master)
+      crackle=node('noise',2900,master)
+    }
+    context.resume().catch(()=>{})
+  }
+  function volume({mute,volume}) {
+    if(context) master.gain.setTargetAtTime(mute?0:volume/100,context.currentTime,.025)
+  }
+  function cue(name) {
+    if(!context) return
+    const effect = {
+      footstep:['noise',560,.8,.19], select:['tone',730,.08,.085],
+      complete:['noise',1250,.22,1.2], rune:['tone',470,.12,.54],
+    }[name]
+    const [kind,hz,level,duration]=effect
+    const {source,gain}=node(kind,hz*(.94+Math.random()*.12),master)
+    const t=context.currentTime
+    gain.setValueAtTime(0,t)
+    gain.linearRampToValueAtTime(level,t+.009)
+    gain.exponentialRampToValueAtTime(.0001,t+duration)
+    source.stop(t+duration)
+  }
+  return {
+    unlock,volume,cue,
+    update({x,z},time) {
+      if(!context) return
+      const distance=list=>Math.min(...list.map(([a,b])=>Math.hypot(x-a,z-b)))
+      wind.gain.value=.115+.035*Math.sin(time*.4)
+      hum.gain.value=.48/(1+distance(gates))*(1+.12*Math.sin(time*2))
+      crackle.gain.value=(.04+Math.random()**6*.14)/(1+distance(fires)**2)
+    },
+    dispose() { context?.close() },
+  }
+}

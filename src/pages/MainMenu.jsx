@@ -7,7 +7,7 @@ export const previews = {
   Profile: 'Track your progress and achievements.',
 }
 
-export default function MainMenu({ onChoose }) {
+export default function MainMenu({ onChoose, ready }) {
   return <main className="menu">
     <div className="crest" aria-hidden="true">
       <svg viewBox="0 0 80 68" fill="none" stroke="currentColor" width="74">
@@ -15,11 +15,11 @@ export default function MainMenu({ onChoose }) {
         <path d="M40 20 46 34 40 48 34 34Z" fill="#98faff"/>
       </svg>
     </div>
-    <h1>Maze <span>of</span> Echoes</h1>
+    <h1>Maze <span>of</span><br/> Echoes</h1>
     <p>Every path holds a secret. Every echo tells a story.</p>
     <nav aria-label="Main menu">
       {['Play', ...Object.keys(previews), 'Settings'].map(name =>
-        <button key={name} aria-label={name} onClick={() => onChoose(name)}>
+        <button key={name} aria-label={name} disabled={name === 'Play' && !ready} onClick={() => onChoose(name)}>
           <Icon name={name}/>{name}
         </button>)}
     </nav>

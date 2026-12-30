@@ -3,7 +3,7 @@ import { CircleGeometry, Mesh, ShaderMaterial } from 'three'
 // Layer smooth noise at several scales to give the portal depth without a video texture.
 export function createPortal() {
   const material = new ShaderMaterial({
-    uniforms: { time: { value: 0 } },
+    uniforms: { time: { value: 0 }, destination: { value: 0 } },
     vertexShader: `
       varying vec2 pos;
       void main() {
@@ -13,6 +13,7 @@ export function createPortal() {
     fragmentShader: `
       varying vec2 pos;
       uniform float time;
+      uniform float destination;
       float hash(vec2 p) {
         vec3 q = fract(p.xyx * .1031);
         q += dot(q, q.yzx + 33.33);
@@ -35,14 +36,17 @@ export function createPortal() {
       }
       void main() {
         float r=length(pos);
-        float angle=3.*r-time*.08;
+        float angle=1.65*r-time*.058;
         vec2 p=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*pos;
         float v=clouds(4.*p+clouds(p*3.+time*.04));
-        float light=pow(v,3.)*2.2 + pow(r,7.)*(.6+v) + .04/(r+.04);
-        vec3 c=vec3(.008,.045,.13)+vec3(.04,.69,1.2)*light;
-        c+=vec3(.9,1.,1.)*pow(light,4.);
-        c+=.6*pow(hash(floor(pos*230.)),320.);
-        gl_FragColor=vec4(c,1.);
+        float light=pow(v,4.)*1.2 + pow(r,11.)*(.22+v) + .013/(r+.07);
+        vec3 c=vec3(.001,.006,.032)+vec3(.004,.36,1.45)*light;
+        c+=vec3(.13,.64,.9)*pow(light,3.);
+        c+=.55*pow(hash(floor(pos*195.)),460.);
+        c+=vec3(.1,.66,1.)*.004/(.006+abs(r-.78-.03*v));
+        gl_FragColor=vec4(mix(c,vec3(c.r,c.b*.77,c.g*1.7),destination),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }`,
   })
   const disk = new Mesh(new CircleGeometry(2.56,96), material)

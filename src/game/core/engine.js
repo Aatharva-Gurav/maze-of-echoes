@@ -1,78 +1,91 @@
-import { WebGLRenderer, PerspectiveCamera } from 'three'
+import * as T from 'three'
 import { createArchive } from '../scenes/archive'
 import { bindMovement } from '../controls/movement'
 
-export function createEngine(canvas) {
-  const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' })
-  const camera = new PerspectiveCamera(47, 1, 0.1, 70)
-  const archive = createArchive()
-  let controls, disposed = false, motion = true, quality = 'Balanced'
-  let lastTime = 0, elapsed = 0
+const profiles = {
+  Low: [.68,0,180],
+  Medium: [1,1024,480],
+  High: [1.5,2048,900],
+}
+
+export async function createEngine(canvas,events) {
+  const renderer = new T.WebGLRenderer({canvas,powerPreference:'high-performance'})
+  renderer.outputColorSpace=T.SRGBColorSpace
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.12
+  renderer.shadowMap.type=T.PCFShadowMap
+  renderer.shadowMap.autoUpdate=false
+  const camera=new T.PerspectiveCamera(58,1,.07,110)
+  let archive
+  try { archive=await createArchive() }
+  catch(error) { renderer.dispose(); throw error }
+  const controls=bindMovement(canvas,camera,events)
+  let menu=true, paused=false, dirty=true, last=0, elapsed=0
+  let quality, motion=true
 
   function resize() {
-    const width = canvas.clientWidth, height = canvas.clientHeight
-    if (!width || !height) return
-    const scale = { Low: 0.7, Balanced: 1, High: 1.5 }[quality]
-    renderer.setPixelRatio(Math.min(devicePixelRatio, scale))
-    renderer.setSize(width, height, false)
-    camera.aspect = width / height
+    const width=canvas.clientWidth, height=canvas.clientHeight
+    if(!width || !height) return
+    camera.aspect=width/height
     camera.clearViewOffset()
-    if (controls) {
-      camera.position.set(0, 7, 18 + Math.max(0, 11 / camera.aspect - 10))
-      camera.lookAt(0, 1.4, 6)
-    } else {
-      camera.position.set(0, 3, Math.max(14, 19 / camera.aspect))
-      camera.lookAt(0, 3.1, 0)
-      // Shift the projection so the portal stays circular to the right of the menu.
-      const offset = width <= 640 ? 0 : width <= 900 ? .24 : .2
-      camera.setViewOffset(width, height, -width * offset, 0, width, height)
+    camera.fov=menu?52:72
+    if(menu) {
+      camera.position.set(-1.6,1.55,14)
+      camera.lookAt(0,3.5,0)
+      camera.setViewOffset(width,height,width>640?-.205*width:0,0,width,height)
     }
     camera.updateProjectionMatrix()
-    if (!motion && !controls) renderer.render(archive.scene, camera)
+    renderer.setSize(width,height,false)
+    dirty=true
   }
 
-  function frame(now) {
-    if (!motion && !controls) return
-    const dt = Math.min(.05, (now - lastTime) / 1000)
-    lastTime = now
-    controls?.update(dt)
-    if (motion) elapsed += dt
-    archive.animate(elapsed)
-    renderer.render(archive.scene, camera)
-  }
-
-  function dispose() {
-    disposed = true
-    renderer.setAnimationLoop(null)
-    window.removeEventListener('resize', resize)
-    controls?.dispose()
-    archive.dispose()
-    renderer.dispose()
-  }
-
-  return {
-    ready: archive.ready.then(() => {
-      if (disposed) return
-      window.addEventListener('resize', resize)
+  function configure(settings) {
+    motion=settings.motion
+    controls.setSensitivity(settings.sensitivity)
+    if(quality!==settings.quality) {
+      quality=settings.quality
+      const [scale,size,count]=profiles[quality]
+      renderer.setPixelRatio(Math.min(devicePixelRatio,scale))
+      renderer.shadowMap.enabled=!!size
+      renderer.shadowMap.needsUpdate=true
+      archive.quality(size,count)
       resize()
-      renderer.setAnimationLoop(frame)
-    }).catch(error => {
-      if (!disposed) dispose()
-      throw error
-    }),
-    configure(settings) {
-      quality = settings.quality
-      motion = settings.motion
-      archive.player.visible = settings.playing
-      if (settings.playing && !controls) {
-        archive.player.position.set(0, .8, 8)
-        controls = bindMovement(archive.player)
-      } else if (!settings.playing) {
-        controls?.dispose()
-        controls = undefined
-      }
+    }
+    dirty=true
+  }
+  function frame(now) {
+    const dt=Math.min(.06,(now-last)/1000)
+    last=now
+    if(!dirty && (paused || (menu && !motion))) return
+    dirty=false
+    if(!menu && !paused) controls.update(dt)
+    if(motion && !paused) elapsed+=dt
+    archive.animate(elapsed,camera.position)
+    events.sound.update(camera.position,now/1000)
+    renderer.render(archive.scene,camera)
+  }
+  window.addEventListener('resize',resize)
+  renderer.setAnimationLoop(frame)
+  return {
+    configure,
+    play(reset) {
+      menu=false
+      paused=false
+      controls.start(reset)
       resize()
     },
-    dispose,
+    stop(home) {
+      controls.stop()
+      menu=home
+      paused=!home
+      resize()
+    },
+    dispose() {
+      renderer.setAnimationLoop(null)
+      window.removeEventListener('resize',resize)
+      controls.dispose()
+      archive.dispose()
+      renderer.dispose()
+    },
   }
 }

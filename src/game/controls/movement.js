@@ -1,34 +1,84 @@
-export function bindMovement(player) {
+import { atExit, move, start } from '../physics/level.js'
+
+export function bindMovement(canvas, camera, events) {
   const held = new Set()
-  const directions = {
-    KeyW: [0,-1], ArrowUp: [0,-1], KeyS: [0,1], ArrowDown: [0,1],
-    KeyA: [-1,0], ArrowLeft: [-1,0], KeyD: [1,0], ArrowRight: [1,0],
+  const player = {...start}
+  let active=false, sensitivity=1, stride=0, dragging=false
+  const listeners = new AbortController()
+  function listen(target,type,fn) {
+    target.addEventListener(type,fn,{signal:listeners.signal})
   }
-  function press(event) {
-    if (!Object.hasOwn(directions, event.code) || event.ctrlKey || event.metaKey) return
-    event.preventDefault()
+  function pause() {
+    if (active) events.pause()
+    stop()
+  }
+  function stop() {
+    active=false
+    dragging=false
+    held.clear()
+    if (document.pointerLockElement===canvas) document.exitPointerLock()
+  }
+  function capture() {
+    if (!active || document.pointerLockElement===canvas) return
+    const fallback=()=>{ if(active) events.fallback() }
+    try {
+      if (canvas.requestPointerLock) canvas.requestPointerLock()?.catch(fallback)
+      else fallback()
+    } catch { fallback() }
+  }
+  listen(document,'pointerlockchange',()=>{
+    if (document.pointerLockElement===canvas) {
+      if (!active) document.exitPointerLock()
+      else events.locked()
+    } else if (active) pause()
+  })
+  listen(canvas,'mousedown',()=>{ if(active) dragging=true })
+  listen(window,'mouseup',()=>{ dragging=false })
+  listen(document,'mousemove',event=>{
+    if (!active || (!dragging && document.pointerLockElement!==canvas)) return
+    const factor=.002*sensitivity
+    player.yaw=(player.yaw-event.movementX*factor)%(2*Math.PI)
+    player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch-event.movementY*factor))
+  })
+  listen(window,'blur',pause)
+  listen(window,'keydown',event=>{
+    if (!active || event.ctrlKey || event.metaKey) return
+    if (event.code==='Escape') return pause()
     held.add(event.code)
+  })
+  listen(window,'keyup',event=>held.delete(event.code))
+  function pose() {
+    camera.position.set(player.x,1.65,player.z)
+    camera.rotation.set(player.pitch,player.yaw,0,'YXZ')
   }
-  const release = event => held.delete(event.code)
-  const reset = () => held.clear()
-  window.addEventListener('keydown', press)
-  window.addEventListener('keyup', release)
-  window.addEventListener('blur', reset)
   return {
-    update(dt) {
-      let x = 0, z = 0
-      for (const key of held) {
-        x += directions[key][0]
-        z += directions[key][1]
+    start(reset) {
+      if(reset) {
+        Object.assign(player,start)
+        stride=0
       }
-      const step = 4 * dt / Math.max(1, Math.hypot(x,z))
-      player.position.x = Math.max(-4, Math.min(4, player.position.x + step*x))
-      player.position.z = Math.max(3.4, Math.min(10, player.position.z + step*z))
+      active=true
+      pose()
+      capture()
     },
-    dispose() {
-      window.removeEventListener('keydown', press)
-      window.removeEventListener('keyup', release)
-      window.removeEventListener('blur', reset)
+    setSensitivity(value) { sensitivity=value },
+    update(dt) {
+      if(!active) return
+      const forward=held.has('KeyW')-held.has('KeyS')
+      const right=held.has('KeyD')-held.has('KeyA')
+      const turn=held.has('ArrowLeft')-held.has('ArrowRight')
+      player.yaw+=turn*dt*1.65
+      const speed=held.has('ShiftLeft')||held.has('ShiftRight') ? 5.4 : 3.2
+      const step=dt*speed/Math.max(1,Math.hypot(forward,right))
+      const {x,z,yaw}=player
+      move(player,step*(right*Math.cos(yaw)-forward*Math.sin(yaw)),
+        -step*(forward*Math.cos(yaw)+right*Math.sin(yaw)))
+      stride+=Math.hypot(player.x-x,player.z-z)
+      if(stride>1.42) { events.footstep(); stride=0 }
+      pose()
+      if(atExit(player)) { stop(); events.complete() }
     },
+    stop,
+    dispose() { stop(); listeners.abort() },
   }
 }
