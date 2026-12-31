@@ -1,3 +1,4 @@
+import {grainMaps,reflection,scatter,skyLighting} from '../render/terrain.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -5,6 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 // transforms once, then reuse the neighbourhood instancer for every copy.
 export function landscape(scene,index,props,materials,own){
   const [oak,fern,house,windowBay,boulder,ivy,sedge,tower]=props
+  const grain=grainMaps(index,own)
+  const foliage=new Map()
+  let mirror
   const tiles=new Map(['Floor','Wall','Corner','Arch','Roof','Pillar','AltWall'].map(k=>[k,new Map()]))
   function add(key,mat,geometry){
     const groups=tiles.get(key)
@@ -15,11 +19,17 @@ export function landscape(scene,index,props,materials,own){
     asset.updateMatrixWorld()
     const matrix=new T.Matrix4().makeRotationY(yaw).scale(new T.Vector3(s,s,s)).setPosition(x,y,z)
     asset.traverse(o=>{
-      if(o.isMesh)add(key,o.material,o.geometry.clone().applyMatrix4(matrix.clone().multiply(o.matrixWorld)))
+      if(!o.isMesh)return
+      let mat=o.material
+      if(index===4&&asset!==boulder&&mat.isMeshStandardMaterial){
+        if(!foliage.has(mat))foliage.set(mat,scatter(own(mat.clone()),index))
+        mat=foliage.get(mat)
+      }
+      add(key,mat,o.geometry.clone().applyMatrix4(matrix.clone().multiply(o.matrixWorld)))
     })
   }
   function solid(color,options={}){
-    return own(new T.MeshStandardMaterial({color,...options}))
+    return own(new T.MeshStandardMaterial({color,...grain,...options}))
   }
   function box(key,m,x,y,z,w,h,d,angle=0){
     add(key,m,new T.BoxGeometry(w,h,d).rotateZ(angle).translate(x,y,z))
@@ -27,16 +37,19 @@ export function landscape(scene,index,props,materials,own){
   function texture(id){
     const map=own(new T.TextureLoader().load('/terrain/'+id+'.png'))
     map.colorSpace=T.SRGBColorSpace
-    map.anisotropy=4
+    map.anisotropy=16
     map.wrapS=map.wrapT=T.RepeatWrapping
     return map
   }
   const {map,normalMap}=materials.stone
   const rock=solid(0x69656a,{map,normalMap})
-  const floor=mat=>add('Floor',mat,new T.PlaneGeometry(6,6).rotateX(-Math.PI/2))
+  const floor=mat=>{
+    if(index===1||index===3)mirror=reflection(scene,mat,own,index)
+    add('Floor',mat,new T.PlaneGeometry(6,6).rotateX(-Math.PI/2))
+  }
   const sun=new T.DirectionalLight([0,0xa4dafa,0xffae66,0xfff1db,0xffeead][index],[0,1.4,2.1,1.8,2.15][index])
   sun.position.set(4,6,-5)
-  scene.add(sun)
+  scene.add(sun,sun.target)
   const sky=new T.Mesh(own(new T.SphereGeometry(36,32,16)),own(new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     uniforms:{horizon:{value:scene.background},zenith:{value:new T.Color([0,0x778fa6,0x240f22,0x659fe5,0x99cfa3][index])}},
@@ -55,14 +68,15 @@ export function landscape(scene,index,props,materials,own){
   })))
   sky.renderOrder=-2
   scene.add(sky)
+  skyLighting(scene,sky,index,own)
   let ripple
   if(index===1){
     const timber=solid(0x503221,{map,normalMap})
-    ripple=own(normalMap.clone())
+    ripple=own(grain.normalMap.clone())
     ripple.repeat.set(1,4)
     const current=own(map.clone())
     current.repeat.set(1,6)
-    floor(solid(0x3586a7,{map:current,normalMap:ripple,normalScale:new T.Vector2(.86,.6),roughness:.14,metalness:.26}))
+    floor(solid(0x3586a7,{map:current,normalMap:ripple,normalScale:new T.Vector2(.86,.6),roughness:.29,metalness:.26}))
     // Raised planks with water visible between boards.
     for(let i=0;i<13;i++)box('Floor',timber,0,.001,(i-6)*.46,2.35+.14*Math.sin(13*i),.012,.421)
     prop('Wall',house,0,-.11,-5.69,1)
@@ -104,8 +118,9 @@ export function landscape(scene,index,props,materials,own){
   }
   if(index===3){
     const ice=solid(0x87dfff,{map:texture('rime'),roughness:.19,flatShading:true})
-    const snow=solid(0xffffff,{map:texture('snow')})
-    floor(ice)
+    const snow=scatter(solid(0xffffff,{map:texture('snow'),roughness:.92}),index)
+    floor(own(ice.clone()))
+    scatter(ice,index)
     prop('Wall',windowBay,0,0,-3.66,.98)
     prop('AltWall',tower,0,0,-5.43,1.06)
     for(const key of ['Wall','AltWall']){
@@ -153,7 +168,8 @@ export function landscape(scene,index,props,materials,own){
     }
     parts.set(key,models)
   }
-  return {parts,update(p,t){
+  return {parts,sun,update(p,t,enabled){
+    mirror?.(p,enabled)
     sky.position.copy(p)
     if(ripple)ripple.offset.set(.021*t,.075*t)
   }}

@@ -19,6 +19,8 @@ export function masonry(scene,layout,parts,own,index=0) {
           // At most 81 cells in the outdoor radius, four orientations per cell.
           const mesh=own(new T.InstancedMesh(model.geometry,model.material,324))
           mesh.frustumCulled=false
+          mesh.castShadow=tile!=='Floor'&&tile!=='Roof'
+          mesh.receiveShadow=true
           mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
           scene.add(mesh)
           batches.set(model,mesh)
@@ -44,7 +46,7 @@ export function masonry(scene,layout,parts,own,index=0) {
         const id=queue[head++]
         const {poses,tint,point}=cells.get(id)
         sphere.center.copy(point)
-        if(frustum.intersectsSphere(sphere)) {
+        if(frustum.intersectsSphere(sphere)||point.distanceToSquared(position)<144) {
           for(const {mesh,matrix} of poses) {
             mesh.setMatrixAt(mesh.count,matrix)
             mesh.setColorAt(mesh.count++,tint)

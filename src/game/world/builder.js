@@ -1,3 +1,4 @@
+import {fbm,grainMaps} from '../render/terrain.js'
 import * as T from 'three'
 import { center } from '../generation/grid.js'
 import { randomStream } from '../generation/random.js'
@@ -29,7 +30,7 @@ export function buildDungeon(run,kit,shared,props) {
   scene.fog=new T.FogExp2(theme.fog,.068)
   // A continuous foundation extends under disconnected tiles and past the fog.
   const span=(layout.size+24)*6, mid=(layout.size-1)*3
-  const land=own(new T.PlaneGeometry(span,span,span/3,span/3).rotateX(-Math.PI/2))
+  const land=own(new T.PlaneGeometry(span,span,span/1.5,span/1.5).rotateX(-Math.PI/2))
   land.translate(mid,0,mid)
   const {position,uv}=land.attributes
   for(let i=0;i<position.count;i++){
@@ -39,7 +40,7 @@ export function buildDungeon(run,kit,shared,props) {
       for(let b=Math.round(z)-3;b<=Math.round(z)+3;b++)
         if(a>=0&&b>=0&&a<layout.size&&b<layout.size&&layout.grid[b*layout.size+a])
           dist=Math.min(dist,Math.hypot(x-a,z-b))
-    const wave=Math.sin(x*2.8+z)*.5+.5*Math.cos(z*3.1-x)
+    const wave=2*fbm(x*.83,z*.83)-1
     const h=Math.max(0,dist-1.25)*[0,.17,2.6,3.2,1.6][index]
     position.setY(i,-.074+h*(1+.52*wave))
     uv.setXY(i,x,z)
@@ -47,8 +48,18 @@ export function buildDungeon(run,kit,shared,props) {
   land.computeVertexNormals()
   const map=own(shared.materials.stone.map.clone())
   map.wrapS=map.wrapT=T.RepeatWrapping
-  scene.add(new T.Mesh(land,own(new T.MeshStandardMaterial({map,color:[0x49413b,0x25536a,0x563731,0xdfefff,0x4b5731][index],roughness:index===1?.19:.94}))))
+  scene.add(new T.Mesh(land,own(new T.MeshStandardMaterial({...grainMaps(index,own),map,color:[0x49413b,0x25536a,0x563731,0xdfefff,0x4b5731][index],roughness:index===1?.19:.94}))))
   const climate=index?landscape(scene,index,props,shared.materials,own):null
+  const sun=climate?.sun??new T.DirectionalLight(0xffc28c,.84)
+  if(!climate)scene.add(sun,sun.target)
+  const shadow=sun.shadow
+  Object.assign(shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:.5,far:76})
+  shadow.camera.updateProjectionMatrix()
+  shadow.normalBias=.024
+  shadow.bias=-.00018
+  shadow.radius=2
+  own(shadow)
+  let enhanced=false
   const updateTiles=masonry(scene,layout,climate?.parts??kit.parts,own,index)
   const {fires,clusters,portals,updateProps}=landmarks(scene,layout,shapes,shared,kit.parts,own,climate?.parts)
   const texture=own(glowTexture())
@@ -158,9 +169,20 @@ export function buildDungeon(run,kit,shared,props) {
   const ahead=new T.Vector3()
   let lastX=Infinity,lastZ=Infinity
   return {
-    scene,world,focus:player=>aim(run,player,shapes.boxes),
+    scene,world,sun,lights,beacon,index,focus:player=>aim(run,player,shapes.boxes),
     audio:{index,fires:fires.map(([x,,z])=>[x,z]),gates:shapes.gates.map(({x,z})=>[x,z])},
-    quality(count) { dust.setDrawRange(0,count) },
+    quality(count) {
+      enhanced=count>180
+      dust.setDrawRange(0,count)
+      sun.castShadow=enhanced
+      shadow.mapSize.setScalar(count>480?2048:1024)
+      scene.traverse(o=>{
+        if(o.isMesh&&!o.isInstancedMesh&&o.material?.isMeshStandardMaterial){
+          o.castShadow=o.geometry!==land
+          o.receiveShadow=true
+        }
+      })
+    },
     animate(time,position,camera) {
       const {x,z}=position
       camera.updateMatrixWorld()
@@ -174,15 +196,22 @@ export function buildDungeon(run,kit,shared,props) {
       animateTraps(time,position)
       portals[0].visible=false
       portals[1].visible=run.journey.unlocked
-      climate?.update(position,time)
+      climate?.update(position,time,enhanced)
+      sun.target.position.set(x,0,z)
+      sun.position.set(x+12,21,z-28)
       updateTiles(position,frustum,bounds)
       updateProps(position,frustum,bounds)
       camera.getWorldDirection(ahead).multiplyScalar(3.4).add(position)
       lantern.position.set(x,2.48,z)
       motes.position.set(x,.22*Math.sin(time*.31),z)
-      if(index===1||index===3||index===2){
+      {
         const points=dust.attributes.position
-        for(let i=0;i<points.count;i++)points.setY(i,index===2?(i+time*1.75)%5:5-((time*(index===1?7:1.3)+i*1.618)%5))
+        for(let i=0;i<points.count;i++){
+          const speed=[-.12,7,-1.75,1.3,-.26][index]
+          const t=time*speed+i*1.618
+          points.setY(i,5-(t-5*Math.floor(t/5)))
+          points.setX(i,22*((i*.61803399)%1)-11+Math.sin(i+time*.84)*(index===3?.85:.21))
+        }
         points.needsUpdate=true
       }
       for(const portal of portals) portal.material.uniforms.time.value=time

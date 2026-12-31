@@ -23,7 +23,7 @@ function surfaces(map,normalMap,wear) {
   map.colorSpace=T.SRGBColorSpace
   for(const texture of [map,normalMap,wear]) {
     texture.wrapS=texture.wrapT=T.RepeatWrapping
-    texture.anisotropy=4
+    texture.anisotropy=16
   }
   function surface(color,roughness,strength,metalness=0) {
     return new T.MeshStandardMaterial({

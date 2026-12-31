@@ -1,3 +1,4 @@
+import {cinema} from '../render/cinema.js'
 import {useStone} from '../systems/altar.js'
 import {preference} from '../systems/heroes.js'
 import * as T from 'three'
@@ -92,7 +93,7 @@ export async function createEngine(canvas,events) {
     },
   })
   let menu=true, paused=false, dirty=true, last=0, elapsed=0
-  let quality, motion=true
+  let film,quality,motion=true
   const lastPose=new T.Matrix4()
 
   function resize() {
@@ -108,6 +109,13 @@ export async function createEngine(canvas,events) {
     }
     camera.updateProjectionMatrix()
     renderer.setSize(width,height,false)
+    if(dungeon&&quality!=='Low'){
+      film??=cinema(renderer,camera,dungeon)
+      film.resize(width,height)
+    }else{
+      film?.dispose()
+      film=null
+    }
     dirty=true
   }
 
@@ -146,7 +154,10 @@ export async function createEngine(canvas,events) {
     const active=dungeon ?? archive
     active.animate(elapsed,camera.position,camera)
     events.sound.update(camera.position,now/1000,dungeon?.audio)
-    renderer.render(active.scene,camera)
+    if(film){
+      renderer.shadowMap.needsUpdate=true
+      film.draw(elapsed,dt,motion)
+    }else renderer.render(active.scene,camera)
     if(match){
       const studying=['altar','button','tablet'].includes(run?.ui.target?.kind)
       sparring.draw(renderer,camera.aspect,studying&&!match.state.attack&&!match.state.guard&&!match.state.heal,dt)
@@ -159,6 +170,8 @@ export async function createEngine(canvas,events) {
   function clearDungeon() {
     sparring?.show(false)
     match=undefined
+    film?.dispose()
+    film=null
     dungeon?.dispose()
     dungeon=run=drawMap=undefined
     expanded=false
