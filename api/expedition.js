@@ -1,7 +1,15 @@
 import {createClient} from '@supabase/supabase-js'
 import postgres from 'postgres'
+import {readFileSync} from 'node:fs'
+import {rootCertificates} from 'node:tls'
 import {handle,RequestError} from '../server/cloud.js'
 
+// Supabase Root 2021 CA expires 26 April 2031.
+// https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt
+const ssl={
+  rejectUnauthorized:true,
+  ca:[...rootCertificates,readFileSync(new URL('../server/supabase-ca.crt',import.meta.url),'utf8')]
+}
 let auth,sql
 export default async function expedition(req,res){
   res.setHeader('Cache-Control','private, no-store')
@@ -18,7 +26,7 @@ export default async function expedition(req,res){
     const c=data?.claims
     if(error||!c?.sub||c.role!=='authenticated'||c.iss!==new URL('/auth/v1',url).href||c.aud!=='authenticated')
       return fail(401,'Session expired')
-    sql??=postgres(db,{prepare:false,max:2,idle_timeout:15,connect_timeout:6,ssl:'verify-full'})
+    sql??=postgres(db,{prepare:false,max:2,idle_timeout:15,connect_timeout:6,ssl})
     const hz=Math.min(10,Math.max(2,Number(process.env.GAME_HZ)||5))
     const result=await sql.begin(async tx=>{
       await tx.unsafe("set local lock_timeout='1500ms'")
