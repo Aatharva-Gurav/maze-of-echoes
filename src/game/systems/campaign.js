@@ -54,6 +54,14 @@ export function pursuit(world,size){
   const links=new Int32Array(side*side), queue=new Int32Array(links.length)
   const key=p=>Math.round(p.z)*side+Math.round(p.x)
   let target=-1,age=0
+  function clear(a,b){
+    const steps=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.08)
+    for(let i=1;i<steps;i++){
+      const t=i/steps
+      if(world.blocked(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t))return false
+    }
+    return true
+  }
   function rebuild(p){
     target=key(p)
     links.fill(-1)
@@ -61,7 +69,7 @@ export function pursuit(world,size){
     for(let x=Math.floor(p.x);x<=Math.ceil(p.x);x++)
       for(let z=Math.floor(p.z);z<=Math.ceil(p.z);z++){
         const id=z*side+x
-        if(!world.blocked(x,z)){links[id]=id;queue[tail++]=id}
+        if(!world.blocked(x,z)&&clear(p,{x,z})){links[id]=id;queue[tail++]=id}
       }
     for(let i=0;i<tail;i++){
       const id=queue[i],x=id%side,z=Math.floor(id/side)
@@ -82,23 +90,34 @@ export function pursuit(world,size){
       e.moving=false
       if(!e.hp||e.attack||e.stagger||!e.awake)continue
       const dist=Math.hypot(p.x-e.x,p.z-e.z)
-      if(dist<(e.boss?2.8:e.species==='tide'?1.96:1.7))continue
       let dest=p
-      for(let i=1;i<dist*3;i++){
-        const t=i/(dist*3)
-        if(world.blocked(e.x+(p.x-e.x)*t,e.z+(p.z-e.z)*t)){
-          const n=links[key(e)]
-          if(n<0){dest=null;break}
-          dest={x:n%side,z:Math.floor(n/side)}
-          break
+      // An enemy may hold attack range only if it can actually hit the player.
+      if(clear(e,p)){
+        if(dist<(e.boss?2.8:e.species==='tide'?1.96:1.7))continue
+      }else{
+        // Near corners the rounded grid point can be inside a collider. Rejoin
+        // the field through a visible node, then look ahead along clear edges.
+        let id=-1,best=Infinity
+        for(let x=Math.round(e.x)-1;x<=Math.round(e.x)+1;x++)
+          for(let z=Math.round(e.z)-1;z<=Math.round(e.z)+1;z++){
+            const k=z*side+x,d=(e.x-x)**2+(e.z-z)**2
+            if(d<best&&links[k]>=0&&clear(e,{x,z})){id=k;best=d}
+          }
+        if(id<0)continue
+        dest={x:id%side,z:Math.floor(id/side)}
+        for(let i=0;i<6&&links[id]!==id;i++){
+          id=links[id]
+          const next={x:id%side,z:Math.floor(id/side)}
+          if(!clear(e,next))break
+          dest=next
         }
       }
-      if(!dest)continue
       const yaw=Math.atan2(dest.x-e.x,dest.z-e.z)
       if(e.species==='ash'&&dest===p&&dist<5.6)continue
       const speed=e.species==='frost'?4.15:e.species==='tide'?2.05:e.boss?(e.hp<=e.max/2?3.45:2.2):e.warden?2.28:2.7
       const old={x:e.x,z:e.z}
-      world.move(e,Math.sin(yaw)*speed*dt,Math.cos(yaw)*speed*dt)
+      const step=Math.min(speed*dt,Math.hypot(dest.x-e.x,dest.z-e.z))
+      world.move(e,Math.sin(yaw)*step,Math.cos(yaw)*step)
       if(enemies.some(o=>o!==e&&o.hp&&Math.hypot(o.x-e.x,o.z-e.z)<.96))Object.assign(e,old)
       e.moving=e.x!==old.x||e.z!==old.z
       if(e.moving)e.yaw=yaw
@@ -128,8 +147,7 @@ export function enter(run,world,cue){
     const room=layout.grid[cellAt(p,layout.size)]
     for(const e of enemies){
       e.moving=false
-      if(run.seals.rune.solved&&room!==layout.rooms[0].id&&
-        (!e.warden||room===layout.rooms[1].id||e.hp<e.max))e.awake=true
+      if(e.hp<e.max || (e.warden?room===layout.rooms[1].id:room!==layout.rooms[0].id))e.awake=true
     }
     if(targets.some(e=>e.awake&&e.hp))route(p,dt,targets)
   }})

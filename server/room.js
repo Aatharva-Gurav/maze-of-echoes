@@ -190,13 +190,14 @@ export class Room{
       this.ghosts(w,party)
       const enemies=w.mobs.filter(e=>e.hp)
       if([1,2].includes(w.ghost?.role))enemies.push(w.ghost)
+      const explorers=party.filter(p=>layout.grid[cellAt(p.pose,layout.size)]!==layout.rooms[0].id)
       for(const e of enemies){
-        let candidates=party
+        let candidates=!e.warden&&explorers.length?explorers:party
         if(e.role===1)candidates=party.filter(p=>!party.some(q=>q!==p&&distance(q.pose,p.pose)<7))
         if(e.role===2)candidates=party.filter(p=>distance(p.pose,e)<7)
         const nearest=candidates.slice().sort((a,b)=>distance(a.pose,e)-distance(b.pose,e))[0]
         e.target=nearest?.id
-        if(nearest&&seals.rune.solved&&layout.grid[cellAt(nearest.pose,layout.size)]!==layout.rooms[0].id)e.awake=true
+        if(nearest&&(explorers.length||e.hp<e.max))e.awake=true
       }
       for(const p of party){
         if(!alive(p))continue
