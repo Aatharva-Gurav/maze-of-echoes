@@ -1,3 +1,4 @@
+import {useStone} from '../systems/altar.js'
 import {preference} from '../systems/heroes.js'
 import * as T from 'three'
 import { createArchive } from '../scenes/archive'
@@ -34,7 +35,7 @@ export async function createEngine(canvas,events) {
   function autosave() {
     const {seals,hazards}=run
     if(seals.all.some(s=>s.solved && s.state.lift<1) || seals.chests.some(c=>c.opened && c.lid<1)) return
-    const next=[seals.rune.state.turns,run.quest.progress,run.collected.size,hazards.state.hits,run.fight.hp,run.fight.tonics,...run.journey.enemies.map(e=>e.hp),...seals.all.map(s=>s.state.progress),
+    const next=[seals.rune.state.clues,seals.rune.state.turns,run.quest.progress,run.collected.size,hazards.state.hits,run.fight.hp,run.fight.tonics,...run.journey.enemies.map(e=>e.hp),...seals.all.map(s=>s.state.progress),
       ...seals.chests.map(c=>c.opened)].join(',')
     const time=run.duration()
     if(next===stamp && time-savedAt<15000) return
@@ -72,13 +73,12 @@ export async function createEngine(canvas,events) {
       if(!run || expanded) return
       const target=dungeon.focus(player)
       if(run.online){
-        if(target?.kind==='chest'||target?.kind==='lever')run.online.send({type:'use'})
-        else if(target)events.inspect(target)
+        if(target)run.online.send({type:'use',yaw:player.yaw,pitch:player.pitch})
         return
       }
       if(target?.kind==='chest') run.claim(target,events.sound,player)
       else if(target?.kind==='lever') run.activate(target,events.sound)
-      else if(target) events.inspect(target)
+      else if(target) useStone(run,target,events.sound,(message,ttl=3)=>Object.assign(run.ui,{message,ttl}))
     },
     map() {
       if(run) {
@@ -147,7 +147,10 @@ export async function createEngine(canvas,events) {
     active.animate(elapsed,camera.position,camera)
     events.sound.update(camera.position,now/1000,dungeon?.audio)
     renderer.render(active.scene,camera)
-    if(match)sparring.draw(renderer,camera.aspect)
+    if(match){
+      const studying=['altar','button','tablet'].includes(run?.ui.target?.kind)
+      sparring.draw(renderer,camera.aspect,studying&&!match.state.attack&&!match.state.guard&&!match.state.heal,dt)
+    }
     if(run && !paused) {
       run.resume()
       drawMap(events.mapCanvas(),camera.position,camera.rotation.y,expanded)

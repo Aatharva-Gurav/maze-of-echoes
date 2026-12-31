@@ -70,7 +70,7 @@ test('PvP checks protection, weapon timing, cooperative mode, loot conservation 
     assert.ok(b.keys.has(1)&&b.shield>0&&b.fight.state.hp===100)
   }
 })
-test('shared altar only accepts the correct input nearby',()=>{
+test('remote symbol messages cannot bypass the lanterns',()=>{
   const {room,w,ps:[a,b]}=setup()
   const use=symbol=>room.input(a,{type:'use',index:0,symbol})
   const {rune}=w.run.seals
@@ -79,7 +79,7 @@ test('shared altar only accepts the correct input nearby',()=>{
   assert.equal(rune.state.progress,0)
   a.pose.x-=5
   rune.solution.forEach(use)
-  assert.equal(room.snapshot(b).seals[0].progress,rune.solution.length)
+  assert.equal(room.snapshot(b).seals[0].progress,0)
 })
 test('five worlds require personal missions, lock participants, reset and isolate worlds',()=>{
   const {room,ps}=setup(4)

@@ -13,11 +13,12 @@ function obscures(box,from,dx,dz) {
   return lo<=hi
 }
 
-export function focus(player,targets,boxes) {
+export function focus(player,targets,boxes,point) {
   const {yaw,pitch}=player
   let best=null,score=Infinity
   for(const target of targets) {
-    const dx=target.x-player.x,dz=target.z-player.z,dy=target.height-1.65
+    const at=point??target
+    const dx=at.x-player.x,dz=at.z-player.z,dy=at.height-1.65
     const length=Math.hypot(dx,dy,dz)
     if(length>3.6 || target.disabled?.()) continue
     const forward=-(dx*Math.sin(yaw)+dz*Math.cos(yaw))*Math.cos(pitch)+dy*Math.sin(pitch)

@@ -1,8 +1,14 @@
+import {controls} from './altar.js'
 import {install} from './instruments.js'
 const names=['Bind the Archive','Drain the Kingdom','Quench the Forge','Thaw the Citadel','Restore the Grove']
 export function quest(run,index){
   install(run,index)
   const {floor,lever,rune}=run.seals
+  run.buttons=controls(run,index)
+  run.seals.gates=run.seals.gates.filter(g=>g.seal!==rune)
+  rune.state.clues=0
+  run.seals.targets[0].prompt='Inspect the altar'
+  run.seals.targets[1].prompt='Recall the inscriptions'
   const secret=run.layout.rooms.find(r=>r.type==='Secret')
   const hall=floor.room,well=lever.room
   const site=(room,x,z,name,seal=rune)=>({x:room.x*6+x,z:room.z*6+z,name,seal})
@@ -18,7 +24,7 @@ export function quest(run,index){
 export function objective(run,progress){
   const {sites}=run.quest
   const {rune,floor}=run.seals
-  if(!rune.solved)return rune.puzzle?'Operate '+rune.name.toLowerCase()+' at the altar':'Read the tablet and break the entrance seal'
+  if(!rune.solved)return ['Find lantern stones · Guardian hall & Crystal chamber','Find the Crystal chamber lantern','Find the Guardian hall lantern','Entrance altar · Aim at a plate and press E'][rune.state.clues]
   const site=sites[progress]
   if(!site)return ''
   if(!site.seal.solved)return site.seal===floor?'Guardian hall · Solve the floor stones':'Crystal chamber · Set the bronze levers'

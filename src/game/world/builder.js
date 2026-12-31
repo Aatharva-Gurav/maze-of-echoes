@@ -5,7 +5,7 @@ import { collision, fixtures } from '../physics/dungeon.js'
 import { glowTexture } from '../scenes/atmosphere.js'
 import { masonry } from './masonry.js'
 import { landmarks } from './landmarks.js'
-import { focus } from '../systems/interaction.js'
+import { aim } from '../systems/altar.js'
 import { mechanisms } from './mechanisms.js'
 import { buildTraps } from './hazards.js'
 
@@ -158,7 +158,7 @@ export function buildDungeon(run,kit,shared,props) {
   const ahead=new T.Vector3()
   let lastX=Infinity,lastZ=Infinity
   return {
-    scene,world,focus:player=>focus(player,seals.targets,shapes.boxes),
+    scene,world,focus:player=>aim(run,player,shapes.boxes),
     audio:{index,fires:fires.map(([x,,z])=>[x,z]),gates:shapes.gates.map(({x,z})=>[x,z])},
     quality(count) { dust.setDrawRange(0,count) },
     animate(time,position,camera) {

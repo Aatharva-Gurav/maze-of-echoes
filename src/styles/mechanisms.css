@@ -1,17 +1,3 @@
-dialog:has(.puzzle) {
-  width:min(94vw,580px);text-align:center;
-  background:radial-gradient(ellipse at 50% 30%,#16324a,#050c17 82%);
-  box-shadow:0 0 0 4px #060d1b,0 0 0 5px #ac956753,0 18px 90px #000c;
-}
-dialog:has(.puzzle) h2 {color:#ffe2ac;margin:0 12px 10px;font-size:clamp(21px,3vw,30px)}
-.puzzle p {color:#c9dce8;line-height:1.55}
-.runes,.progress {display:flex;justify-content:center;gap:clamp(3px,1vw,12px);margin:22px 0}
-.runes button {padding:0;background:linear-gradient(#182c40,#06111e);border:1px solid #967848}
-.runes button:hover {box-shadow:0 0 14px #29d4ff55;border-color:#84edff;transform:translateY(-2px)}
-.runes button:disabled {cursor:default}
-.glyph {display:grid;justify-items:center;gap:12px;padding:14px 0;width:min(14vw,89px);font:clamp(9px,1.6vw,13px) Georgia;text-transform:none;letter-spacing:0}
-.glyph svg {width:55%;color:#8ff5ff;filter:drop-shadow(0 0 6px #37bfff)}
-.progress span {color:#91edff;font-size:14px}
 .hud .objective {animation:none;max-width:50vw}
 .callout {position:absolute;left:50%;transform:translateX(-50%);bottom:19%;text-align:center}
 .callout div {background:#030c19ec;border-block:1px solid #bc995b;padding:11px 18px;margin-top:6px;letter-spacing:.03em}
@@ -26,28 +12,12 @@ dialog:has(dl) .action {margin-top:8px;min-height:34px;padding:9px}
 .previous button {margin:6px auto;font-size:12px}
 .previous button:last-child {font-size:10px;color:#eed5ac;min-height:24px}
 @media(max-width:640px){.keys{font-size:11px}.callout{width:90%}}
-dialog:has(.mechanism){max-height:92dvh;overflow:auto}
-.instruments{display:grid;grid-template-columns:repeat(var(--columns),1fr);gap:6px;margin:18px auto}
-.instruments button,.instrument-actions button{justify-content:center;padding:5px;letter-spacing:.05em;border:1px solid #907851;background:#061324}
-.instruments button:hover,.instrument-actions button:hover{background:#164356}
-.tiles{width:min(240px,64vw);position:relative;gap:1px}
-.tiles button{min-height:0;aspect-ratio:1;line-height:1;padding:0;font-size:clamp(22px,5vw,36px);color:#91f0e5}
-.world1 .tiles button{font-family:Consolas,monospace;font-size:clamp(36px,8vw,57px)}
-.world1 .tiles:before,.world1 .tiles:after{position:absolute;content:'➜';top:25%;transform:translateY(-50%);right:102%;color:#fdd083}
-.world1 .tiles:after{left:102%;right:auto;top:75%}
-.world4 .tiles .awake{background:#374f21;color:#daff8b;text-shadow:0 0 14px #baff43}
-.instrument-actions,.spires,.vessels{display:flex;gap:12px;align-items:end;justify-content:center}
-.spires>div,.vessels>div{width:30%;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:4px;padding:6px;border:1px solid #a88d5b;border-top:0;font-size:14px;height:106px}
-.spires span{display:block;height:17px;background:linear-gradient(#cefaff,#4a9bcf);border-radius:6px}
-.world1 .tiles{gap:0}
-.world1 .tiles button{border:0;box-shadow:inset 0 0 0 1px #98784977}
-.world1 .tiles svg{width:100%;height:100%;transition:transform .18s}
-@media(max-height:650px){
-  dialog:has(.mechanism){padding:14px 26px}
-  .mechanism p{margin:6px 0;font-size:14px;line-height:1.35}
-  .mechanism .instruments{margin:10px auto}
-  .mechanism .tiles{width:min(210px,43vh)}
-  .mechanism button:not(.tiles button){min-height:32px}
-  .mechanism .action{margin-top:6px}
-  .mechanism .vessels>div{max-height:18vh}
-}
+
+.hud .callout.study {bottom:9%;width:min(440px,55vw);font:14px/1.4 Georgia;pointer-events:none}
+.hud .callout.study div {width:fit-content;margin:3px auto;padding:6px 10px}
+.hud:has(.study) .objective {max-width:19vw}
+.hud:has(.study) .objective strong {font-size:14px}
+.hud .atlas.large {max-height:96vh;overflow:auto;width:min(90vw,660px)}
+.hud .atlas.large:has(.inscription) canvas {width:min(44vh,69vw)}
+.inscription {border-top:1px solid #b9975d66;margin-top:5px;padding-top:4px;line-height:1.35;color:#e3d7bf}
+.inscription b {color:#ffce7c}

@@ -28,6 +28,8 @@ export async function loadKit() {
     })
     const {scene:instruments}=await new GLTFLoader().loadAsync('/instruments.glb')
     instruments.traverse(m=>{if(m.isMesh){owned.add(m.material);owned.add(m.geometry)}})
-    return {parts,altar,instruments,dispose}
+    const {scene:witness}=await new GLTFLoader().loadAsync('/witness.glb')
+    witness.traverse(m=>{if(m.isMesh){owned.add(m.material);owned.add(m.geometry)}})
+    return {parts,altar,instruments,witness,dispose}
   } catch(error) { dispose(); throw error }
 }

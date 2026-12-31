@@ -23,7 +23,7 @@ export function encode(run) {
     player:player&&[player.hp,player.energy,player.slot,player.tonics]
   }
   return JSON.stringify({journey,progress:run.quest?.progress??0,
-    instrument:seals.rune.puzzle?seals.rune.state:null,version:1,seed:layout.seed,difficulty:layout.difficulty,pose,elapsed:run.duration(),
+    clues:seals.rune.state.clues??0,instrument:seals.rune.puzzle?seals.rune.state:null,version:1,seed:layout.seed,difficulty:layout.difficulty,pose,elapsed:run.duration(),
     seen:[...run.seen],collected:[...run.collected],
     seals:seals.all.map(s=>s.state.progress),
     chests:seals.chests.map(c=>[c.opened,c.discovered]),
@@ -79,6 +79,8 @@ export function decode(raw) {
     seal.state.progress=n
     seal.advance(2)
   })
+  check(count(data.clues??0,3))
+  seals.rune.state.clues=data.clues??(seals.rune.solved?3:0)
   if(data.instrument===undefined)data.progress=0
   check(count(data.progress??0,run.quest.sites.length))
   run.quest.progress=data.progress??0
@@ -119,7 +121,6 @@ export function decode(raw) {
   for(const p of [data.pose,checkpoint]) {
     const id=cellAt(p,layout.size)
     check(Number.isFinite(p.x) && Number.isFinite(p.z) && !world.blocked(p.x,p.z) && seen.has(id))
-    check(seals.rune.solved || layout.grid[id]===layout.rooms[0].id)
     for(const g of seals.gates) if(g.room===layout.grid[id]) check(g.seal.solved || g.seal===seals.rune)
   }
   check(!hazards.traps.some(t=>t.id===cellAt(checkpoint,layout.size)))

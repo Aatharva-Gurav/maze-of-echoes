@@ -1,3 +1,6 @@
+import {distances,cellAt} from '../src/game/generation/grid.js'
+import {aim,useStone} from '../src/game/systems/altar.js'
+import {face} from '../src/game/systems/altar.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {begin,enter} from '../src/game/systems/campaign.js'
@@ -37,17 +40,53 @@ test('room validates instrument moves and shares each intermediate board',()=>{
   const a=room.join('A'),b=room.join('B')
   a.ready=b.ready=true
   room.start(a)
-  for(let index=1;index<5;index++){
+  for(let index=0;index<5;index++){
     room.spawn(a,index);room.spawn(b,index)
-    const s=room.world(index).run.seals.rune
-    const use=symbol=>room.input(a,{type:'use',index,symbol})
-    use(-1)
-    assert.equal(s.state.turns,0)
+    const run=room.world(index).run
+    const {rune:s,start,targets}=run.seals
+    const use=key=>{
+      const button=run.buttons.find(t=>t.key===key)
+      const d=start.z-targets[0].z-face
+      const yaw=Math.atan2(-button.x,d)
+      room.input(a,{type:'use',index,yaw,pitch:Math.atan2(button.y-1.65,d/Math.cos(yaw))})
+    }
+    for(const t of targets.filter(t=>t.kind==='tablet'&&t.seal!==s)){
+      Object.assign(a.pose,start)
+      use(s.solution[0])
+      assert.equal(s.state.progress,0)
+      assert.equal(s.state.turns??0,0)
+      Object.assign(a.pose,{x:t.x,z:t.z+2})
+      room.input(a,{type:'use',index,yaw:0,pitch:-.2})
+    }
+    assert.equal(room.snapshot(b).seals[0].clues,3)
+    Object.assign(a.pose,start)
+    use(s.solution[0])
+    use('reset')
+    assert.equal(s.state.progress,0)
     for(const symbol of s.solution){
       use(symbol)
       assert.deepEqual(room.snapshot(b).seals[0].board,s.state.board)
     }
     assert.ok(s.solved)
     assert.equal(room.open(room.world(index),b),false)
+  }
+})
+test('both inscriptions reachable before solving, partial discovery survives leaving spawn',()=>{
+  for(const difficulty of ['Beginner','Standard','Expert'])for(let seed=0;seed<10;seed++){
+    const run=begin(difficulty,seed)
+    const {seals,layout,pose}=run
+    const grid=layout.grid.slice()
+    for(const g of seals.gates)if(!g.local)grid[g.id]=0
+    const paths=distances({grid,size:layout.size},layout.spawn)
+    for(const t of seals.targets.filter(t=>t.kind==='tablet'&&t.seal!==seals.rune)){
+      Object.assign(pose,{x:t.x,z:t.z+2,pitch:-.2})
+      assert.ok(paths.has(cellAt(pose,layout.size)))
+      run.visit(pose)
+      assert.equal(aim(run,pose,seals.targets),t)
+      useStone(run,t,{cue(){}},()=>{})
+      const saved=decode(encode(run))
+      assert.equal(saved.seals.rune.state.clues,t.seal===seals.floor?1:3)
+      assert.equal(saved.journey.unlocked,false)
+    }
   }
 })

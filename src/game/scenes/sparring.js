@@ -359,7 +359,8 @@ export async function loadSparring(scene){
       guard=0
     },
     update,
-    draw(renderer,aspect){
+    draw(renderer,aspect,lower,dt){
+      view.position.y=T.MathUtils.damp(view.position.y,lower?.9:0,16,dt)
       view.aspect=aspect
       view.updateProjectionMatrix()
       renderer.autoClear=false

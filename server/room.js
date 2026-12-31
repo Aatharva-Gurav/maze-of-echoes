@@ -6,7 +6,7 @@ import {createCombat} from '../src/game/systems/combat.js'
 import {settings,mission,guardians} from '../src/game/systems/private.js'
 import {fixtures,collision} from '../src/game/physics/dungeon.js'
 import {cellAt,center} from '../src/game/generation/grid.js'
-import {focus} from '../src/game/systems/interaction.js'
+import {aim,useStone} from '../src/game/systems/altar.js'
 import {createHazards} from '../src/game/systems/hazards.js'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -123,7 +123,11 @@ export class Room{
       p.fight.input(m.key,p.pose,Math.sign(Number(m.f))||0,Math.sign(Number(m.r))||0)
     }
     if(m.type!=='use')return
-    const t=focus(p.pose,seals.targets,w.boxes)
+    if(Number.isFinite(m.yaw)&&Number.isFinite(m.pitch)&&Math.abs(m.pitch)<=1.45){
+      p.pose.yaw=m.yaw
+      p.pose.pitch=m.pitch
+    }
+    const t=aim(w.run,p.pose,w.boxes)
     if(!t)return
     if(t.kind==='chest'){
       const id=seals.chests.indexOf(t)
@@ -137,8 +141,8 @@ export class Room{
       if(!t.opened){p.loot+=250;t.opened=true;sound(p).cue('reward');notify(p,'Vault opened · +250 gold')}
       else notify(p,'You recovered the mission item')
     }
-    if(m.reset===true&&!t.seal.solved&&['tablet','altar'].includes(t.kind)){if(t.seal.reset)t.seal.reset();else t.seal.state.progress=0}
-    else if(t.kind==='lever'||(t.kind==='altar'&&seals.rune.options.includes(m.symbol)))this.press(p,t.seal,t.name??m.symbol)
+    else if(t.kind==='lever')this.press(p,t.seal,t.name)
+    else useStone(w.run,t,sound(p),(message,ttl=3)=>Object.assign(p,{message,ttl}))
   }
   press(p,seal,name){
     if(seal.solved)return

@@ -9,7 +9,6 @@ import { ExpeditionSetup, ExpeditionHud, Results } from '../pages/Expedition'
 import { begin, cross, worlds } from '../game/systems/campaign'
 import '../styles/expedition.css'
 import '../styles/mechanisms.css'
-import Mechanism from '../components/Mechanism'
 import CombatHud from '../components/CombatHud'
 import { loadSave, saveRun, deleteSave } from '../game/systems/save'
 
@@ -40,7 +39,6 @@ export default function App() {
   const trainingLoad=useRef(null)
   const [run,setRun]=useState(null)
   const [expanded,setExpanded]=useState(false)
-  const [target,inspect]=useState(null)
   const [saved,setSaved]=useState(loadSave)
   const [saveMessage,setSaveMessage]=useState('')
   const [lobby,setLobby]=useState(null)
@@ -105,11 +103,6 @@ export default function App() {
         combat:state=>{combat.current=state},
         defeat:()=>{engine.current.stop(false);setScreen('defeat')},
         map:setExpanded,
-        inspect:item=>{
-          engine.current.stop(false)
-          inspect(item)
-          setScreen('inspect')
-        },
         mapCanvas:()=>mapRef.current,
         footstep:()=>audio.cue('footstep'),
         pause:()=>{ engine.current.stop(false); setSaveMessage(''); setScreen('paused') },
@@ -228,11 +221,7 @@ export default function App() {
     {screen==='escaped'?<Panel title="You escaped">
       <p>Five worlds conquered · {run.online.state.loot} gold recovered</p>
       <button className="action" onClick={()=>leave()}>Leave room</button>
-    </Panel>:panel==='Rooms'?(kitReady&&trainingReady?<Rooms lobby={lobby} send={send} error={roomError} close={()=>leave()}/>:<Panel title="Private expedition" close={()=>setPanel(null)}><p>Preparing the vaults…</p></Panel>):screen==='inspect' ? <Mechanism target={target} run={run} sound={sound.current} close={()=>{
-      if(target.seal.solved && target.seal.state.lift===0) sound.current.cue('door')
-      inspect(null)
-      play(false)
-    }}/> : panel==='Play' ? <ExpeditionSetup rooms={()=>setPanel('Rooms')} ready={kitReady&&trainingReady} close={()=>setPanel(null)} {...{start,training,saved}}
+    </Panel>:panel==='Rooms'?(kitReady&&trainingReady?<Rooms lobby={lobby} send={send} error={roomError} close={()=>leave()}/>:<Panel title="Private expedition" close={()=>setPanel(null)}><p>Preparing the vaults…</p></Panel>):panel==='Play' ? <ExpeditionSetup rooms={()=>setPanel('Rooms')} ready={kitReady&&trainingReady} close={()=>setPanel(null)} {...{start,training,saved}}
       resume={()=>play(true,saved)}
       remove={()=>{
         if(window.confirm('Delete the saved expedition?')) {

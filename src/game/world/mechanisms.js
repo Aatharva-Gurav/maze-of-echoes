@@ -1,3 +1,5 @@
+import {water} from '../systems/instruments.js'
+import {face} from '../systems/altar.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { glyphs } from '../systems/seals.js'
@@ -115,6 +117,103 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
     const update=build(root,t)
     return {root,halo,t,update}
   })
+  function dashboard(root,s,i){
+    const panel=group(root,0,0,face)
+    const gold=own(new T.MeshBasicMaterial({color:0xffbb58}))
+    const dark=own(new T.MeshBasicMaterial({color:0x162330}))
+    const trim=own(new T.MeshBasicMaterial({color:0x638795}))
+    const plane=own(new T.PlaneGeometry())
+    const gem=own(new T.OctahedronGeometry())
+    const animations=[]
+    function label(parent,text,x,y,w,h){
+      const canvas=document.createElement('canvas')
+      canvas.width=384;canvas.height=96
+      const ctx=canvas.getContext('2d')
+      ctx.font='bold 68px Georgia'
+      ctx.fillStyle='#fff2cb'
+      ctx.textAlign='center'
+      ctx.fillText(text,192,71,366)
+      const map=own(new T.CanvasTexture(canvas))
+      map.colorSpace=T.SRGBColorSpace
+      mesh(parent,plane,own(new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})),x,y,.015,w,h,1)
+    }
+    box(panel,bronze,0,1.58,-.21,2.61,2.08,.27)
+    box(panel,stone,0,1.58,-.105,2.49,1.98,.1)
+    for(const sign of [-1,1]){
+      box(panel,bronze,sign*1.19,.39,-.2,.16,.78,.28)
+      for(const y of [.71,2.46])mesh(panel,gem,gold,sign*1.15,y,-.045,.044,.08,.04)
+    }
+    for(const sign of [-1,1]){
+      box(panel,bronze,0,1.58+sign*.98,-.043,2.43,.028,.03)
+      box(panel,bronze,sign*1.205,1.58,-.043,.026,1.97,.03)
+      for(let j=0;j<5;j++)box(panel,bronze,sign*(.55+.112*j),.73,-.045,.077,.077,.029).rotation.z=Math.PI/4
+    }
+    if(!i){
+      for(const y of [1.16,2.2]){
+        box(panel,bronze,0,y,-.036,2.15,.027,.04)
+        mesh(panel,tube,bronze,0,y,-.02,.165)
+        mesh(panel,gem,gold,0,y,-.025,.048,.103,.035)
+      }
+    }
+    if(i===1){
+      for(const sign of [-1,1])box(panel,sign<0?flux:gold,sign*1.12,1.69-sign*.325,0,.19,.077,.04)
+    }
+    if(i===2||i===3){
+      const n=i===2?2:3
+      for(let j=0;j<n;j++){
+        const x=(j-(n-1)/2)*.71
+        label(panel,'ABC'[j]+(i===2?'  '+s.puzzle.goal[j]+' L':''),x,2.41,.6,.17)
+        box(panel,bronze,x,1.91,0,.63,.04,.04)
+        if(i===3)box(panel,bronze,x,2.1,0,.04,.39,.04)
+        else{
+          for(const sign of [-1,1])box(panel,trim,x+sign*.27,2.11,0,.025,.4,.04)
+          for(let k=0;k<s.puzzle.goal[j];k++){
+            const v=.39/s.puzzle.goal[j]
+            const bar=box(panel,dark,x,1.93+v*(k+.5),0,.49,v-.014,.04)
+            animations.push(()=>bar.material=k<s.state.board[j]?flux:dark)
+          }
+        }
+      }
+      if(i===3)for(let k=0;k<3;k++){
+        const ring=box(panel,[flux,gold,trim][k],0,0,.05,.25+k*.16,.093,.085)
+        animations.push(()=>{
+          const board=s.state.board
+          ring.position.x=(board[k]-1)*.71
+          ring.position.y=1.99+.11*board.slice(k+1).filter(v=>v===board[k]).length
+        })
+      }
+    }
+    for(const {x,y,w,h,key} of run.buttons){
+      const tile=group(panel,x,y,0)
+      const rim=box(tile,trim,0,0,-.035,w-.023,h-.022,.061)
+      box(tile,dark,0,0,-.014,w-.047,h-.044,.04)
+      animations.push(()=>{
+        const hover=ui.target?.key===key
+        const lit=s.solved||(!i&&s.solution.slice(0,s.state.progress).includes(key))
+        rim.material=hover?gold:lit?flux:trim
+        tile.position.z=hover?.038:lit?-.017:0
+      })
+      if(key==='reset'||i===2||i===3)label(tile,key,0,0,.76,.203)
+      else if(!i)draw(group(tile,0,0,.023),key,.033)
+      else if(i===1){
+        const elbow=group(tile,0,0,.022)
+        const a=box(elbow,bronze,0,.16,0,.086,.36,.04)
+        const b=box(elbow,bronze,.17,0,0,.36,.086,.04)
+        animations.push(wet=>{
+          elbow.rotation.z=-Math.PI/2*s.state.board[key]
+          a.material=b.material=wet.has(key)?flux:gold
+        })
+      }else{
+        const seed=mesh(tile,gem,bronze,0,0,.056,.116,.157,.081)
+        animations.push(()=>seed.material=s.state.board[key]?flux:bronze)
+      }
+    }
+    batch(panel)
+    return ()=>{
+      const wet=i===1?water(s.state.board):null
+      animations.forEach(fn=>fn(wet))
+    }
+  }
   function build(root,t) {
     if(t.kind==='altar') {
       const altar=kit.altar.clone()
@@ -124,7 +223,8 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
       crystal.visible=false
       crystal=kit.instruments.getObjectByName('Instrument'+biome).clone()
       crystal.position.set(0,1.75,0)
-      crystal.scale.setScalar(.86)
+      crystal.scale.setScalar(.65)
+      const updatePanel=dashboard(root,t.seal,biome)
       altar.add(crystal)
       const plates=biome?[]:t.seal.options.map(name=>altar.getObjectByName('Plate_'+name))
       const sparks=group(root,0,1.45,0)
@@ -135,7 +235,8 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
       batch(sparks)
       return time=>{
         crystal.rotation.y=.38*Math.sin(time*.85)
-        crystal.position.y=1.76+.055*Math.sin(time*2)+(t.seal.solved?.21:0)
+        updatePanel()
+        crystal.position.y=3.04+.055*Math.sin(time*2)+(t.seal.solved?.21:0)
         sparks.rotation.y=-.47*time
         plates.forEach((plate,i)=>{
           const n=t.seal.solution.indexOf(t.seal.options[i])
@@ -205,6 +306,14 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
         const end=lit(t)?.96:-.61
         pivot.rotation.x+=(end-pivot.rotation.x)*.22
       }
+    }
+    if(t.seal!==seals.rune){
+      const lantern=kit.witness.clone()
+      lantern.position.y=1.72
+      root.add(lantern)
+      const amber=glow(0xffaa32,2.5,.7)
+      amber.position.y=2.18
+      root.add(amber)
     }
     box(root,stone,0,.12,0,.98,.24,.7)
     box(root,bronze,0,.265,0,.85,.05,.54)
