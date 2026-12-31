@@ -73,7 +73,13 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
       box(scene,stone,x+1.72*s,.21,z+1.73,.44,.42,.42)
     }
   }
-  for(const gate of seals.gates) {
+  const doors=seals.gates.slice()
+  if(run.online){
+    const id=run.layout.exit
+    doors.push({x:id%run.layout.size*6,z:Math.floor(id/run.layout.size)*6-.25,yaw:0,
+      seal:{state:{get lift(){return run.online.state.open?1:0}}}})
+  }
+  for(const gate of doors) {
     const door=group(scene,gate.x,0,gate.z)
     door.rotation.y=gate.yaw
     if(gate.local) door.scale.set(.75,.82,1)
@@ -113,7 +119,36 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
     if(t.kind==='altar') {
       const altar=kit.altar.clone()
       root.add(altar)
-      const crystal=altar.getObjectByName('Crystal')
+      let crystal=altar.getObjectByName('Crystal')
+      const biome=run.journey.index
+      if(biome){
+        crystal.visible=false
+        crystal=group(altar,0,1.59,0)
+        const light=own(new T.MeshStandardMaterial({
+          color:0xffffff,emissive:[0,0x52ff95,0xff5305,0x72cfff,0xdfff47][biome],
+          emissiveMap:stone.map,emissiveIntensity:2,roughness:.25,flatShading:true
+        }))
+        const gem=own(new T.OctahedronGeometry(1))
+        if(biome===1){
+          mesh(crystal,gem,light,0,0,0,.14,.17,.14)
+          for(let i=0;i<3;i++)mesh(crystal,tube,bronze,0,0,0,.29+i*.05).rotation.y=i*1.04
+        }else if(biome===2){
+          mesh(crystal,own(new T.IcosahedronGeometry(.2,1)),light,0,0,0)
+          for(let i=0;i<11;i++){
+            const a=i*Math.PI*2/11
+            mesh(crystal,gem,stone,.31*Math.sin(a),.31*Math.cos(a),0,.076,.14,.11).rotation.z=-a
+          }
+        }else if(biome===3){
+          for(let i=-2;i<=2;i++)mesh(crystal,gem,light,i*.136,0,0,.08,.43-Math.abs(i)*.093,.08).rotation.z=-i*.29
+        }else{
+          mesh(crystal,gem,light,0,.04,0,.12,.24,.12)
+          for(let i=0;i<10;i++){
+            const petal=group(crystal)
+            petal.rotation.y=i*.628
+            mesh(petal,gem,i%2?bronze:light,.21,-.14,0,.073,.26,.095).rotation.z=-.78
+          }
+        }
+      }
       const plates=t.seal.options.map(name=>altar.getObjectByName('Plate_'+name))
       const sparks=group(root,0,1.45,0)
       for(let i=0;i<22;i++) {
@@ -210,7 +245,7 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
       if(gate.local && t===1) door.visible=false
     }
     for(const {root,halo,t,update} of objects) {
-      root.visible=root.position.distanceToSquared(position)<25**2
+      root.visible=(!run.online||t.kind!=='chest'||t.seal.solved)&&root.position.distanceToSquared(position)<25**2
       if(!root.visible) continue
       halo.material.opacity=ui.target===t?.88:.28
       update?.(time)

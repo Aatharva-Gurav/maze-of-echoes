@@ -45,12 +45,18 @@ export async function createEngine(canvas,events) {
   const controls=bindMovement(canvas,camera,{
     ...events,
     visit(player,dt) {
+      if(run?.online)sparring.network(run.online.state,dt)
       if(match) {
         sparring.update(match.state,dt,player)
         events.combat(match.state)
-        if(!match.state.hp)return events.defeat()
+        if(!match.state.hp&&!run?.online)return events.defeat()
       }
       if(!run) return
+      if(run.online){
+        run.visit(player)
+        run.ui.target=expanded||!run.fight.hp?null:dungeon.focus(player)
+        return
+      }
       run.tick(player,dt,events.sound)
       if(run.visit(player)) {
         events.sound.cue('reward')
@@ -62,6 +68,11 @@ export async function createEngine(canvas,events) {
     interact(player) {
       if(!run || expanded) return
       const target=dungeon.focus(player)
+      if(run.online){
+        if(target?.kind==='chest'||target?.kind==='lever')run.online.send({type:'use'})
+        else if(target)events.inspect(target)
+        return
+      }
       if(target?.kind==='chest') run.claim(target,events.sound)
       else if(target?.kind==='lever') run.activate(target,events.sound)
       else if(target) events.inspect(target)
@@ -170,8 +181,8 @@ export async function createEngine(canvas,events) {
         savedAt=0
         if(run) {
           dungeon=next
-          match=enter(run,dungeon.world,events.sound.cue)
-          sparring.deploy(dungeon.scene,match.state.enemies)
+          match=run.online?.bind(dungeon.world)??enter(run,dungeon.world,events.sound.cue)
+          sparring.deploy(dungeon.scene,run.online?[]:match.state.enemies)
           events.combat(match.state)
           dungeon.quality(profiles[quality][2])
           drawMap=createMap(run)

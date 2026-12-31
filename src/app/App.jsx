@@ -1,3 +1,5 @@
+import Rooms from '../components/Rooms'
+import {onlineRun} from '../game/systems/online'
 import { useEffect, useRef, useState } from 'react'
 import MainMenu from '../pages/MainMenu'
 import Panel from '../components/Panel'
@@ -41,6 +43,54 @@ export default function App() {
   const [target,inspect]=useState(null)
   const [saved,setSaved]=useState(loadSave)
   const [saveMessage,setSaveMessage]=useState('')
+  const [lobby,setLobby]=useState(null)
+  const [roomError,setRoomError]=useState('')
+  const socket=useRef(null),seat=useRef(null),live=useRef(null)
+  function leave(reason=''){
+    const ws=socket.current
+    socket.current=null
+    if(ws?.readyState===1)ws.send(JSON.stringify({type:'leave'}))
+    ws?.close()
+    if(!reason&&seat.current)sessionStorage.removeItem('echo-seat')
+    if(live.current)engine.current.stop(true)
+    live.current=seat.current=null
+    setLobby(null)
+    setRoomError(reason)
+    setScreen('home')
+    setRun(null)
+    setPanel(reason?'Rooms':'Play')
+  }
+  function send(msg){
+    let ws=socket.current
+    if(ws?.readyState===1)return ws.send(JSON.stringify(msg))
+    if(ws)return
+    ws=socket.current=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/expedition')
+    ws.onopen=()=>send(msg)
+    ws.onclose=()=>{if(socket.current===ws)leave('Connection lost. Reconnect within two minutes.')}
+    ws.onmessage=e=>{
+      if(socket.current!==ws)return
+      const m=JSON.parse(e.data)
+      if(m.type==='error')return setRoomError(m.message)
+      if(m.type==='lobby'){
+        seat.current=m
+        sessionStorage.setItem('echo-seat',JSON.stringify({code:m.code,token:m.token}))
+        setRoomError('')
+        setLobby(m)
+      }else if(m.type==='escaped'){
+        if(live.current){
+          engine.current.stop(true)
+          live.current=null
+          setScreen('escaped')
+        }
+      }else if(m.type==='state'){
+        if(live.current?.journey.index!==m.index){
+          live.current=onlineRun(seat.current,m,send,sound.current)
+          play(true,live.current)
+        }else live.current.online.receive(m)
+      }
+    }
+  }
+  useEffect(()=>()=>{const ws=socket.current;socket.current=null;ws?.close()},[])
   const mapRef=useRef(null)
 
   useEffect(()=>{
@@ -112,7 +162,7 @@ export default function App() {
     try { localStorage.setItem('archive-settings',JSON.stringify(settings)) } catch { /* Session only */ }
   },[ready,settings])
   useEffect(()=>{
-    if(panel!=='Play'||!ready||trainingLoad.current)return
+    if(!['Play','Rooms'].includes(panel)||!ready||trainingLoad.current)return
     trainingLoad.current=engine.current.prepareTraining().then(()=>setTrainingReady(true)).catch(reason=>{
       console.error(reason)
       trainingLoad.current=null
@@ -120,6 +170,9 @@ export default function App() {
     })
   },[panel,ready])
 
+  useEffect(()=>{
+    if(new URLSearchParams(location.search).has('room'))setPanel('Rooms')
+  },[])
   function play(reset,expedition=null) {
     engine.current.play(reset,expedition)
     setExpanded(false)
@@ -140,6 +193,7 @@ export default function App() {
   }
   const training=trainingReady?()=>play(true):undefined
   function home() {
+    if(run?.online)return leave()
     if(run && !run.finished && screen!=='defeat' && !saveRun(run) && !window.confirm('Saving failed. Leave without saving?')) return
     engine.current.stop(true)
     setSaved(loadSave())
@@ -157,7 +211,7 @@ export default function App() {
   return <div className={isHome?'home':'game'} onClickCapture={select}>
     <canvas ref={canvas} aria-label="Archive of Echoes"/>
     {isHome && <>
-      <MainMenu ready={ready} onChoose={setPanel}/>
+      <MainMenu ready={ready} onChoose={name=>setPanel(name==='Multiplayer'?'Rooms':name)}/>
       <footer>v0.6.0 <i/> Five Worlds</footer>
       {document.fullscreenEnabled && <button className="expand" aria-label="Toggle fullscreen"
         onClick={()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
@@ -171,11 +225,14 @@ export default function App() {
       </> : <CombatHud state={combat.current} fallback={fallback}/>}
     </main>}
     {(!ready || error) && <div className="status" role="status">{error || 'Opening the Archive…'}</div>}
-    {screen==='inspect' ? <Mechanism target={target} run={run} sound={sound.current} close={()=>{
+    {screen==='escaped'?<Panel title="You escaped">
+      <p>Five worlds conquered · {run.online.state.loot} gold recovered</p>
+      <button className="action" onClick={()=>leave()}>Leave room</button>
+    </Panel>:panel==='Rooms'?(kitReady&&trainingReady?<Rooms lobby={lobby} send={send} error={roomError} close={()=>leave()}/>:<Panel title="Private expedition" close={()=>setPanel(null)}><p>Preparing the vaults…</p></Panel>):screen==='inspect' ? <Mechanism target={target} run={run} sound={sound.current} close={()=>{
       if(target.seal.solved && target.seal.state.lift===0) sound.current.cue('door')
       inspect(null)
       play(false)
-    }}/> : panel==='Play' ? <ExpeditionSetup ready={kitReady&&trainingReady} close={()=>setPanel(null)} {...{start,training,saved}}
+    }}/> : panel==='Play' ? <ExpeditionSetup rooms={()=>setPanel('Rooms')} ready={kitReady&&trainingReady} close={()=>setPanel(null)} {...{start,training,saved}}
       resume={()=>play(true,saved)}
       remove={()=>{
         if(window.confirm('Delete the saved expedition?')) {
@@ -206,7 +263,8 @@ export default function App() {
       </button>
       {screen==='paused' && <button className="action" onClick={()=>setPanel('Settings')}>Settings</button>}
       {screen==='paused' && !run && <button className="action" onClick={training}>Restart training</button>}
-      {screen==='paused' && run && <>
+      {screen==='paused' && run?.online && <p>The room stays live while you pause.</p>}
+      {screen==='paused' && run && !run.online && <>
         <button className="action" onClick={()=>setSaveMessage(saveRun(run)?'Expedition saved on this device.':'Saving failed. Check browser storage.')}>Save Expedition</button>
         {saveMessage && <p role="status">{saveMessage}</p>}
         <button className="action" onClick={()=>{

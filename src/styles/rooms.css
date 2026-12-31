@@ -1,0 +1,14 @@
+dialog:has(.rooms){width:min(510px,96vw);max-height:94dvh;overflow:auto;padding:24px 34px}
+.rooms label,.rooms p{font:15px/1.5 Georgia;color:#eed6aa;margin:6px 0}
+.rooms label{display:flex;justify-content:space-between;align-items:center;min-height:30px}
+.rooms input:not([type=checkbox]),.rooms select{box-sizing:border-box;width:48%;padding:6px 10px;background:#071624;border:1px solid #46677d;color:white;font:14px Georgia}
+.rooms input[type=checkbox]{accent-color:#58e2da}
+.rooms h3{user-select:text;letter-spacing:.23em;text-align:center;color:#91fff3;font-size:27px;margin:14px 0}
+.rooms b{float:right;color:#9de6dc}
+.rooms .roomTabs{display:flex;gap:8px;margin:10px 0}
+.roomTabs button{flex:1;padding:10px;justify-content:center;border:1px solid #927549}
+.roomTabs button[aria-pressed=true]{background:#174353;color:#bff}
+.rooms [role=alert]{color:#ffa688}
+.rooms .action{margin-top:10px}
+.rooms small{display:block;text-align:center}
+.rooms button:disabled{opacity:.52}

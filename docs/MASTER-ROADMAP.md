@@ -1,5 +1,9 @@
 # Maze of Echoes
 
+## Private expedition track
+
+See [private room rules and setup](PRIVATE-ROOMS.md). The room server builds on the five-world campaign. Milestones A and B cover the shared simulation, four seats and reconnection. C through E add PvP, gold, personal crossings and guardian groups. F through H use the existing puzzle and vault systems for objectives and add the five spectral models. Milestone I still needs real network latency testing, long-session balancing, persistence and additional bespoke mission art. The dedicated Grand Town Hall remains an environment milestone.
+
 The [Five Worlds update](CAMPAIGN.md) connects all five playable mazes and adds hunters, wardens and the final Guardian. The original milestone list below still includes future art and gameplay goals.
 
 The verified baseline is Phase 4 at f7b9fb5. The Forgotten Archive has first-person controls, seeded exploration, an exit, interactive locks, loot, traps and a resumable expedition. The Training Hall is the isolated combat test level.

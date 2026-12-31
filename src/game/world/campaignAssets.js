@@ -5,6 +5,10 @@ import tree from '../../../library/forest/oak-bent-lod1.glb?url'
 import fern from '../../../library/forest/fern.glb?url'
 import house from '../../../library/city/broken-timber-house.glb?url'
 import windowBay from '../../../library/hall/window-wall.glb?url'
+import boulder from '../../../library/forest/moss-boulder-lod1.glb?url'
+import ivy from '../../../library/forest/hanging-ivy-lod1.glb?url'
+import sedge from '../../../library/forest/sedge-lod1.glb?url'
+import tower from '../../../library/city/ruined-tower.glb?url'
 import rind from '../../../library/maps/rind.jpg?url'
 import normal from '../../../library/maps/rind-normal.jpg?url'
 import orm from '../../../library/maps/rind-orm.jpg?url'
@@ -21,7 +25,7 @@ export async function campaignAssets(){
     return path
   })
   const loader=new GLTFLoader(manager)
-  const models=await Promise.all([guardian,tree,fern,house,windowBay].map(url=>loader.loadAsync(url)))
+  const models=await Promise.all([guardian,tree,fern,house,windowBay,boulder,ivy,sedge,tower].map(url=>loader.loadAsync(url)))
   const [boss,...props]=models
   return {boss,props:props.map(m=>m.scene),dispose(){
     const resources=new Set()

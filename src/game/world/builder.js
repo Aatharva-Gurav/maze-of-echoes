@@ -9,7 +9,7 @@ import { focus } from '../systems/interaction.js'
 import { mechanisms } from './mechanisms.js'
 import { buildTraps } from './hazards.js'
 
-import { dress } from './realms.js'
+import { landscape } from './realms.js'
 
 export function buildDungeon(run,kit,shared,props) {
   const {layout}=run
@@ -27,9 +27,9 @@ export function buildDungeon(run,kit,shared,props) {
   const {index,world:theme}=run.journey
   scene.background=new T.Color(theme.fog)
   scene.fog=new T.FogExp2(theme.fog,.068)
-  const climate=dress(scene,run,props,own)
-  const updateTiles=masonry(scene,layout,kit.parts,own,index)
-  const {fires,clusters,portals,updateProps}=landmarks(scene,layout,shapes,shared,kit.parts,own)
+  const climate=index?landscape(scene,index,props,shared.materials,own):null
+  const updateTiles=masonry(scene,layout,climate?.parts??kit.parts,own,index)
+  const {fires,clusters,portals,updateProps}=landmarks(scene,layout,shapes,shared,kit.parts,own,climate?.parts)
   const texture=own(glowTexture())
   function glow(color,size,opacity) {
     const sprite=new T.Sprite(own(new T.SpriteMaterial({
@@ -45,12 +45,24 @@ export function buildDungeon(run,kit,shared,props) {
     flatShading:true,roughness:.22,
   }))
   const shardShape=own(new T.OctahedronGeometry(.27))
+  const icon=run.online?own([
+    ()=>new T.OctahedronGeometry(.27),
+    ()=>new T.TorusGeometry(.34,.068,8,24),
+    ()=>new T.CylinderGeometry(.33,.33,.12,6).rotateX(Math.PI/2),
+    ()=>new T.ConeGeometry(.22,.75,8),
+    ()=>new T.DodecahedronGeometry(.24)
+  ][index]()):shardShape
   const orbitShape=own(new T.TorusGeometry(.44,.012,5,42))
   const shards=layout.shards.map(id=>{
     const p=center(id,layout.size)
     const group=new T.Group()
-    const shard=new T.Mesh(shardShape,gold)
-    shard.scale.y=2.1
+    const shard=new T.Mesh(icon,gold)
+    shard.scale.y=run.online&&index?1:2.1
+    if(run.online&&index===4){
+      const shrine=new T.Mesh(own(new T.CylinderGeometry(.36,.56,1,7)),shared.materials.stone)
+      shrine.position.y=-.92
+      group.add(shrine)
+    }
     const orbit=new T.Mesh(orbitShape,gold)
     orbit.rotation.x=1.22
     const halo=glow(0xff9e2a,2.9,.83)
@@ -84,7 +96,7 @@ export function buildDungeon(run,kit,shared,props) {
   dust.setAttribute('position',new T.Float32BufferAttribute(
     Array.from({length:900},()=>[random()*22-11,random()*5,random()*22-11]).flat(),3))
   const motes=new T.Points(dust,own(new T.PointsMaterial({
-    color:theme.light,map:texture,transparent:true,depthWrite:false,size:index===3?.135:.065,opacity:.68,
+    color:index===2?0xff8432:index===4?0xdfff57:theme.light,map:texture,transparent:true,depthWrite:false,size:index===3?.18:index?.107:.065,opacity:.68,
   })))
   scene.add(motes)
   const nearby=fires.slice()
@@ -94,7 +106,7 @@ export function buildDungeon(run,kit,shared,props) {
   let lastX=Infinity,lastZ=Infinity
   return {
     scene,world,focus:player=>focus(player,seals.targets,shapes.boxes),
-    audio:{fires:fires.map(([x,,z])=>[x,z]),gates:shapes.gates.map(({x,z})=>[x,z])},
+    audio:{index,fires:fires.map(([x,,z])=>[x,z]),gates:shapes.gates.map(({x,z})=>[x,z])},
     quality(count) { dust.setDrawRange(0,count) },
     animate(time,position,camera) {
       const {x,z}=position
@@ -104,15 +116,15 @@ export function buildDungeon(run,kit,shared,props) {
       animateTraps(time,position)
       portals[0].visible=false
       portals[1].visible=run.journey.unlocked
-      climate(position)
+      climate?.update(position,time)
       updateTiles(position,frustum,bounds)
       updateProps(position,frustum,bounds)
       camera.getWorldDirection(ahead).multiplyScalar(3.4).add(position)
       lantern.position.set(x,2.48,z)
       motes.position.set(x,.22*Math.sin(time*.31),z)
-      if(index===1||index===3){
+      if(index===1||index===3||index===2){
         const points=dust.attributes.position
-        for(let i=0;i<points.count;i++)points.setY(i,5-((time*(index===1?7:1.3)+i*1.618)%5))
+        for(let i=0;i<points.count;i++)points.setY(i,index===2?(i+time*1.75)%5:5-((time*(index===1?7:1.3)+i*1.618)%5))
         points.needsUpdate=true
       }
       for(const portal of portals) portal.material.uniforms.time.value=time
@@ -125,6 +137,9 @@ export function buildDungeon(run,kit,shared,props) {
         const [bx,bz]=sources.reduce((a,b)=>distance(a)<distance(b)?a:b)
         beacon.position.set(bx,2.2,bz)
         for(let i=0;i<flames.length;i++) {
+          flames[i].visible=!!nearby[i]
+          if(lights[i])lights[i].visible=!!nearby[i]
+          if(!nearby[i])continue
           const [a,h,b]=nearby[i]
           flames[i].position.set(a,h+.12,b)
           if(lights[i]) lights[i].position.set(a,h+.32,b)

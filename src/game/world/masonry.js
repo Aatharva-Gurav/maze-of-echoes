@@ -11,9 +11,10 @@ export function masonry(scene,layout,parts,own,index=0) {
     const {x,z}=center(cell.id,layout.size)
     const poses=[]
     for(const [key,side] of tileParts(layout,cell)) {
-      if(key==='Roof'&&[1,4].includes(index))continue
-      const matrix=new T.Matrix4().makeRotationY(-side*Math.PI/2).setPosition(x,0,z)
-      for(const model of parts.get(key)) {
+      const tile=index&&key==='Wall'&&((cell.variant*7+side)%3<1)?'AltWall':key
+      const turn=index===1&&tile==='Floor'&&(cell.mask&10)&&!(cell.mask&5)?1:side
+      const matrix=new T.Matrix4().makeRotationY(-turn*Math.PI/2).setPosition(x,0,z)
+      for(const model of parts.get(tile)) {
         if(!batches.has(model)) {
           // At most 61 cells in a five-step diamond, four orientations per cell.
           const mesh=own(new T.InstancedMesh(model.geometry,model.material,244))
@@ -25,7 +26,7 @@ export function masonry(scene,layout,parts,own,index=0) {
         poses.push({mesh:batches.get(model),matrix})
       }
     }
-    const tint=new T.Color([0xffffff,0x88c2cc,0xf38765,0xd4eeff,0x93b580][index])
+    const tint=new T.Color([0xffffff,0xe2f6ff,0xffdfd5,0xf3faff,0xe4ffd6][index])
     cells.set(cell.id,{poses,tint:tint.multiplyScalar(.72+.34*cell.variant),point:new T.Vector3(x,3,z)})
   }
   return (position,frustum,sphere)=>{

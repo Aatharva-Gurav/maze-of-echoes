@@ -4,10 +4,10 @@ import { createRun } from './expedition.js'
 import { createCombat } from './combat.js'
 
 export const worlds=[
-  {name:'Forgotten Archive',warden:'Archive Warden',fog:0x112034,light:0xb4cfff},
-  {name:'Drowned Kingdom',warden:'Storm Keeper',fog:0x123c47,light:0x8fefff},
-  {name:'Ashen Labyrinth',warden:'Ashen Warden',fog:0x48180f,light:0xff9152},
-  {name:'Frozen Citadel',warden:'Frost Commander',fog:0x344863,light:0xc4ecff},
+  {name:'Forgotten Archive',hunter:'Archive Sentinel',warden:'Archive Warden',fog:0x112034,light:0xb4cfff},
+  {name:'Drowned Kingdom',species:'tide',hunter:'Brine crawler',warden:'King of the Shoals',fog:0x123c47,light:0x8fefff},
+  {name:'Ashen Labyrinth',species:'ash',hunter:'Cinder eye',warden:'Eye of the Caldera',fog:0x48180f,light:0xff9152},
+  {name:'Frozen Citadel',species:'frost',hunter:'Rimewing',warden:'Matriarch of Frost',fog:0x344863,light:0xc4ecff},
   {name:'Hollowwood',warden:'Guardian of Echoes',fog:0x142f26,light:0xb5ffb1},
 ]
 export const worldSeed=(seed,index)=>(seed+Math.imul(index,0x9e3779b9))>>>0
@@ -18,7 +18,7 @@ export function begin(difficulty,seed,index=0,history=[]){
   const last=index===worlds.length-1
   const enemies=[]
   function add(id,name,max,warden=false){
-    enemies.push({...center(id,size),name,max,hp:max,warden,boss:last,damage:warden?23:14,
+    enemies.push({...center(id,size),name,species:worlds[index].species,max,hp:max,warden,boss:last,damage:warden?23:14,
       yaw:0,rest:0,stagger:0,attack:0,awake:false})
   }
   if(!last){
@@ -29,7 +29,7 @@ export function begin(difficulty,seed,index=0,history=[]){
       if(grid[id]===1&&!run.seals.gates.some(g=>g.id===id))path.push(id)
     }
     const count=Math.min(path.length,difficulty==='Expert'?3:2)
-    for(let i=0;i<count;i++)add(path[Math.floor((i+.5)*path.length/count)],'Echo hunter',48+index*8)
+    for(let i=0;i<count;i++)add(path[Math.floor((i+.5)*path.length/count)],worlds[index].hunter,48+index*8)
   }
   add(rooms[1].center,worlds[index].warden,last?375:98+index*14,true)
   run.journey={seed,index,history,enemies,world:worlds[index],last,
@@ -46,7 +46,7 @@ export function cross(run){
 
 // One reverse search serves the whole pack. Sample the actual collider field,
 // including moving doors, at metre intervals. Validate edges at half steps.
-function pursuit(world,size){
+export function pursuit(world,size){
   const side=size*TILE
   const links=new Int32Array(side*side), queue=new Int32Array(links.length)
   const key=p=>Math.round(p.z)*side+Math.round(p.x)
@@ -79,7 +79,7 @@ function pursuit(world,size){
       e.moving=false
       if(!e.hp||e.attack||e.stagger||!e.awake)continue
       const dist=Math.hypot(p.x-e.x,p.z-e.z)
-      if(dist<(e.boss?2.8:1.7))continue
+      if(dist<(e.boss?2.8:e.species==='tide'?1.96:1.7))continue
       let dest=p
       for(let i=1;i<dist*3;i++){
         const t=i/(dist*3)
@@ -92,7 +92,8 @@ function pursuit(world,size){
       }
       if(!dest)continue
       const yaw=Math.atan2(dest.x-e.x,dest.z-e.z)
-      const speed=e.boss?(e.hp<=e.max/2?3.45:2.2):e.warden?2.28:2.7
+      if(e.species==='ash'&&dest===p&&dist<5.6)continue
+      const speed=e.species==='frost'?4.15:e.species==='tide'?2.05:e.boss?(e.hp<=e.max/2?3.45:2.2):e.warden?2.28:2.7
       const old={x:e.x,z:e.z}
       world.move(e,Math.sin(yaw)*speed*dt,Math.cos(yaw)*speed*dt)
       if(enemies.some(o=>o!==e&&o.hp&&Math.hypot(o.x-e.x,o.z-e.z)<.96))Object.assign(e,old)

@@ -3,7 +3,7 @@ import { center, directions } from '../generation/grid.js'
 import { randomStream } from '../generation/random.js'
 import { createPortal } from '../scenes/portal.js'
 
-export function landmarks(scene,layout,shapes,shared,parts,own) {
+export function landmarks(scene,layout,shapes,shared,parts,own,outdoor) {
   const {materials,kit,gateway}=shared
   const {random}=randomStream(layout.seed)
   const batches=[],visible=[]
@@ -47,7 +47,12 @@ export function landmarks(scene,layout,shapes,shared,parts,own) {
   const band=batch(own(new T.RingGeometry(.985,1,64)).rotateX(-Math.PI/2),materials.bronze)
   const fires=[],clusters=[]
   const arch=parts.get('Arch').map(mesh=>batch(mesh.geometry,mesh.material))
+  const pillars=outdoor?.get('Pillar').map(m=>batch(m.geometry,m.material))
   for(const {kind,x,z,yaw,variant,side,roomType,dx,dz} of shapes.props) {
+    if(pillars&&kind!=='Books'){
+      for(const place of pillars)place(x,0,z,1,1,1,yaw)
+      continue
+    }
     if(kind==='Books') {
       const a=dx?Math.PI/2:0
       for(let row=0;row<6;row++) {
@@ -110,6 +115,7 @@ export function landmarks(scene,layout,shapes,shared,parts,own) {
         plate(px,4.42-height,pz,.36,.045,.095,dx?Math.PI/2:0)
       }
     }
+    if(outdoor)continue
     for(const r of [1.87,2.03,2.36]) band(x,.012,z,r,1,r)
     for(let i=0;i<24;i++) {
       const a=i*Math.PI/12
@@ -123,10 +129,11 @@ export function landmarks(scene,layout,shapes,shared,parts,own) {
     const walls=directions.filter((_,i)=>!(mask & 1<<i))
     const [dx,dz]=walls[Math.floor(variant*walls.length)]
     if(layout.rooms[code-2]?.type==='Archive') continue
-    if(code===1 && variant>.72) continue
+    if(outdoor?variant>.38:code===1 && variant>.72) continue
     const px=x+dx*2.31,pz=z+dz*2.31
     plate(px+dx*.16,1.83,pz+dz*.16,dx?.35:.19,.6,dz?.35:.19)
     plate(px,1.59,pz,dx?.6:.47,.09,dz?.6:.47)
+    if(outdoor)plate(px,.81,pz,.12,1.62,.12)
     bowl(px,1.62,pz,.43,.45,.43)
     fires.push([px,2.19,pz])
   }

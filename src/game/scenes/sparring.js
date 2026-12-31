@@ -1,7 +1,9 @@
+import {spirits} from '../systems/private.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { campaignAssets } from '../world/campaignAssets'
+import { glowTexture } from './atmosphere.js'
 import { weapons } from '../systems/combat'
 
 export async function loadSparring(scene){
@@ -9,7 +11,7 @@ export async function loadSparring(scene){
   const owned=new Set(), textures=new Map()
   const dispose=()=>owned.forEach(r=>r.dispose())
   async function obtain(id){
-    const asset=await loader.loadAsync('/combat/'+id+'.glb')
+    const asset=await loader.loadAsync(id==='veil'?'/veil.glb':'/combat/'+id+'.glb')
     asset.scene.traverse(o=>{
       if(!o.isMesh)return
       o.frustumCulled=!o.isSkinnedMesh
@@ -19,7 +21,7 @@ export async function loadSparring(scene){
       for(const key of ['map','normalMap','aoMap','roughnessMap','metalnessMap']){
         const value=o.material[key]
         if(!value)continue
-        const shared=id==='sentinel'&&o.material.name==='Stone'?'stone:'+key:key
+        const shared=o.material.name==='Stone'?'stone:'+key:key
         if(!textures.has(shared))textures.set(shared,value)
         o.material[key]=textures.get(shared)
         owned.add(value)
@@ -27,10 +29,10 @@ export async function loadSparring(scene){
     })
     return asset
   }
-  const results=await Promise.allSettled(['sentinel','gauntlet','shield','tonic',...weapons.map(w=>w.id)].map(obtain))
+  const results=await Promise.allSettled(['veil','tide','ash','frost','sentinel','gauntlet','shield','tonic',...weapons.map(w=>w.id)].map(obtain))
   const bad=results.find(r=>r.status==='rejected')
   if(bad){dispose();throw bad.reason}
-  const [actor,glove,shield,tonic,...arms]=results.map(r=>r.value)
+  const [veil,tide,ash,frost,actor,glove,shield,tonic,...arms]=results.map(r=>r.value)
   const assets=await campaignAssets()
   const knight=actor.scene
   const sword=arms[0].scene.clone()
@@ -67,9 +69,29 @@ export async function loadSparring(scene){
   knight.add(flare)
   let active,guard=0
   const pack=[]
+  const shade=new T.Mesh(new T.PlaneGeometry(4,4).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({map:glowTexture(),color:0x05030a,transparent:true,opacity:.95,depthWrite:false}))
+  owned.add(shade.material.map)
+  owned.add(shade.material)
+  owned.add(shade.geometry)
+  let field,signature,phantom,ghostId
+  const dropped=new Map()
+  const coin=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshBasicMaterial({color:0xffb52b}))
+  owned.add(coin.geometry);owned.add(coin.material)
   function clearPack(){
+    for(const d of dropped.values())d.removeFromParent()
+    dropped.clear()
+    phantom?.removeFromParent()
+    phantom=ghostId=signature=undefined
     for(const unit of pack){
+      if(unit.tag){unit.tag.material.map.dispose();unit.tag.material.dispose()}
       unit.model.removeFromParent()
+      unit.shadow.removeFromParent()
+      if(unit.ray){
+        unit.ray.removeFromParent()
+        unit.ray.geometry.dispose()
+        unit.ray.material.dispose()
+      }
       unit.mixer.stopAllAction()
       unit.model.traverse(o=>o.skeleton?.dispose())
     }
@@ -77,8 +99,9 @@ export async function loadSparring(scene){
   }
   function deploy(destination,enemies){
     clearPack()
+    field=destination
     for(const enemy of enemies){
-      const asset=enemy.boss?assets.boss:actor
+      const asset=enemy.boss?assets.boss:({tide,ash,frost}[enemy.species]??actor)
       const model=clone(asset.scene)
       if(enemy.boss){
         const blade=arms[1].scene.clone()
@@ -86,18 +109,128 @@ export async function loadSparring(scene){
         blade.rotation.copy(sword.rotation)
         model.getObjectByName('HandR').add(blade)
       }else if(enemy.warden)model.scale.setScalar(1.21)
+      let tag
+      if(enemy.playerId){
+        const canvas=document.createElement('canvas')
+        canvas.width=384;canvas.height=56
+        const ctx=canvas.getContext('2d')
+        ctx.font='bold 30px Georgia'
+        ctx.textAlign='center'
+        ctx.fillStyle='#06111acc';ctx.fillRect(0,0,384,56)
+        ctx.fillStyle='#fff1bd';ctx.fillText(enemy.name,192,39,370)
+        tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(canvas),depthWrite:false}))
+        tag.position.y=2.38
+        tag.scale.set(1.9,.28,1)
+        model.add(tag)
+        const right=model.getObjectByName('HandR')
+        right.clear()
+        const weapon=arms[enemy.slot].scene.clone()
+        weapon.visible=true
+        weapon.rotation.copy(sword.rotation)
+        right.add(weapon)
+      }
+      let ray
+      if(enemy.species==='ash'){
+        const shape=new T.CylinderGeometry(.052,.052,1,8).rotateX(Math.PI/2)
+        const glow=new T.MeshBasicMaterial({color:0xff7620,transparent:true})
+        ray=new T.Mesh(shape,glow)
+        ray.visible=false
+        destination.add(ray)
+      }
       const animator=new T.AnimationMixer(model)
       const clips=Object.fromEntries(asset.animations.map(c=>[c.name,animator.clipAction(c)]))
-      destination.add(model)
-      pack.push({enemy,model,clips,mixer:animator,dead:enemy.hp===0})
+      const shadow=shade.clone()
+      destination.add(model,shadow)
+      pack.push({enemy,tag,shadow,ray,time:0,scale:model.scale.x,parts:model.children[0].children,model,clips,mixer:animator,dead:enemy.hp===0})
+    }
+  }
+  function network(state,dt){
+    const units=[...state.enemies,...state.party]
+    const key=units.map(e=>e.playerId?e.playerId+e.slot+!!e.hp:e.uid??e.name).join('|')
+    if(signature!==key){
+      deploy(field,units.map(e=>({...e})))
+      signature=key
+    }
+    units.forEach((e,i)=>{
+      const u=pack[i].enemy
+      const dist=Math.hypot(u.x-e.x,u.z-e.z)
+      const t=dist>2?1:1-Math.exp(-20*dt)
+      Object.assign(u,e,{x:u.x+(e.x-u.x)*t,z:u.z+(e.z-u.z)*t,moving:e.playerId?dist>.028:e.moving})
+    })
+    const g=state.ghost
+    if(g?.uid!==ghostId){
+      phantom?.removeFromParent()
+      ghostId=g?.uid
+      if(g){
+        phantom=new T.Group()
+        for(const part of veil.scene.children)if(part.name.startsWith(spirits[state.index]+'_')){
+          const mesh=part.clone()
+          mesh.position.set(0,0,0)
+          mesh.material.transparent=true
+          mesh.material.opacity=part.name.includes('Glow')?1:.66
+          mesh.material.side=T.DoubleSide
+          phantom.add(mesh)
+        }
+        field.add(phantom)
+      }
+    }
+    if(g){
+      phantom.position.set(g.x,.15+.15*Math.sin(g.life*3),g.z)
+      phantom.rotation.set(g.attack?-.35:0,g.yaw,.08*Math.sin(g.life*4))
+      phantom.scale.setScalar(Math.min(1,g.life)*(g.role===2?1.26:g.role===1?1.13:.91))
+    }
+    for(const [id,obj] of dropped)if(!state.drops.some(d=>d.id===id)){obj.removeFromParent();dropped.delete(id)}
+    for(const d of state.drops)if(!dropped.has(d.id)){
+      const obj=coin.clone()
+      obj.position.set(d.x,.42,d.z)
+      dropped.set(d.id,obj)
+      field.add(obj)
     }
   }
   function animateUnit(unit,dt,player){
     const {enemy:e,model,clips,mixer}=unit
     model.position.set(e.x,0,e.z)
-    model.rotation.y=e.yaw
+    model.rotation.set(0,e.playerId?e.yaw+Math.PI:e.yaw,0)
+    if(unit.tag){
+      unit.tag.material.color.set(e.shield?0x61ffff:0xffffff)
+      model.rotation.z=e.dodge?.43:e.guard?-.16:0
+    }
     model.visible=!unit.dead&&Math.hypot(e.x-player.x,e.z-player.z)<32
+    unit.shadow.visible=model.visible
+    unit.shadow.position.set(e.x,.021,e.z)
+    unit.shadow.scale.setScalar(e.boss?1.75:unit.scale)
+    if(unit.ray)unit.ray.visible=false
     if(!model.visible)return
+    if(e.species){
+      unit.time+=dt
+      const t=unit.time
+      const strike=e.attack?Math.exp(-85*(e.attack-e.impactAt)**2):0
+      if(!e.hp){
+        unit.scale=Math.max(0,unit.scale-dt*2)
+        unit.dead=!unit.scale
+      }
+      model.scale.setScalar(unit.scale)
+      model.rotation.x=e.stagger*.48
+      if(e.species!=='tide')model.position.y=.13*Math.sin(t*3.8)-(e.species==='ash'?0:.37*strike)
+      for(const part of unit.parts){
+        const side=part.name.endsWith('0')?-1:1
+        if(part.name.startsWith('Leg'))part.rotation.x=Math.sin(t*14+Number(part.name.at(-1))*2.6)*(e.moving?.38:.025)
+        if(part.name.startsWith('Claw'))part.rotation.x=-.13*Math.sin(t*4)-strike*.76
+        if(part.name.startsWith('Wing'))part.rotation.z=side*(.36*Math.sin(t*7)-strike*.68)
+        if(part.name==='Ring')part.rotation.z=t*1.4-e.attack*4
+      }
+      if(unit.ray&&e.attack>e.impactAt-.13){
+        const ray=unit.ray
+        ray.visible=true
+        ray.scale.set(1+strike*3,1+strike*3,e.beamLength)
+        ray.rotation.y=e.yaw
+        ray.position.copy(model.position)
+        ray.position.y+=1.54*unit.scale
+        ray.translateZ(e.beamLength/2)
+        ray.material.opacity=.19+.8*strike
+      }
+      return
+    }
     const attack=e.boss?(e.slam?'GroundSlam':'HeavySlash'):'Strike'
     const name=!e.hp?'Defeat':e.attack?attack:e.stagger?'Stagger':e.moving?'Run':'Idle'
     if(unit.active!==name){
@@ -113,17 +246,19 @@ export async function loadSparring(scene){
   function update(s,dt,player){
     for(const unit of pack)animateUnit(unit,dt,player)
     const e=s.enemy
-    knight.position.set(e.x,0,e.z)
-    knight.rotation.y=e.yaw
+    if(group.visible){
+      knight.position.set(e.x,0,e.z)
+      knight.rotation.y=e.yaw
+    }
     const next=!e.hp?'Defeat':e.attack?'Strike':e.stagger?'Stagger':'Idle'
-    if(!pack.length&&active!==next){
+    if(group.visible&&active!==next){
       const clip=actions[next].reset()
       if(next!=='Idle'){clip.setLoop(T.LoopOnce,1);clip.clampWhenFinished=true}
       if(active)actions[active].fadeOut(.095)
       clip.fadeIn(.09).play()
       active=next
     }
-    if(!pack.length)mixer.update(dt)
+    if(group.visible)mixer.update(dt)
     flare.intensity=s.impact*58
     const w=weapons[s.slot],t=s.attack?1-s.attack/w.duration:0
     const windup=Math.sin(Math.PI*Math.min(t*2.35,1))
@@ -142,7 +277,7 @@ export async function loadSparring(scene){
     off.rotation.set(-.2,-.74+.6*guard,.15)
   }
   return {
-    deploy,props:assets.props,
+    deploy,network,props:assets.props,
     show(visible){
       clearPack()
       group.visible=visible

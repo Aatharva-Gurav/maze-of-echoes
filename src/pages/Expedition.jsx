@@ -15,7 +15,7 @@ function Sigil({rank}) {
   </svg>
 }
 
-export function ExpeditionSetup({close,start,training,ready,saved,resume,remove}) {
+export function ExpeditionSetup({rooms,close,start,training,ready,saved,resume,remove}) {
   const ref=useRef(null)
   const [difficulty,choose]=useState('Standard')
   const [seed,setSeed]=useState('')
@@ -59,6 +59,7 @@ export function ExpeditionSetup({close,start,training,ready,saved,resume,remove}
       <button className="action primary" disabled={!ready}>{ready?'Start Expedition':'Preparing the vaults…'}</button>
     </form>
     <div className="links">
+      <button disabled={!ready} onClick={rooms}>Private rooms</button>
       <button disabled={!training} onClick={training}>Training Hall{!training?' · Loading…':''}</button>
       <button onClick={close}>Return to Menu</button>
     </div>
@@ -72,18 +73,20 @@ export function ExpeditionHud({run,mapRef,expanded}) {
     return ()=>clearInterval(timer)
   },[run])
   const near=run.seals.all.slice(1).find(({room})=>Math.hypot(run.pose.x-room.x*6,run.pose.z-room.z*6)<9)
-  const objective=!run.seals.rune.solved?'Read the standing tablet · Break the rune seal'
+  const objective=run.online?.goal||(!run.seals.rune.solved?'Read the standing tablet · Break the rune seal'
     : near && !near.solved?near.name+' · '+near.state.progress+' / '+near.solution.length+' · Read the tablet'
     :run.journey.cleared?'Enter the portal · No return':run.journey.last?'Defeat the Guardian of Echoes':
-      'Defeat the guards · '+run.journey.enemies.filter(e=>e.hp).length+' left'
+      'Defeat the guards · '+run.journey.enemies.filter(e=>e.hp).length+' left')
   return <>
     <div className="runStats">
-      <b>◇</b> {stats.collected} / {run.layout.shards.length} Echo Shards
+      <b>◇</b> {stats.collected} / {run.layout.shards.length} {run.online?.label??"Echo Shards"}
+      {run.online&&<span> · {run.online.state.loot} gold</span>}
       <time>{stats.time}</time>
     </div>
     <aside className="objective"><small>{run.journey.index+1} / 5　{run.journey.world.name}</small><br/>{objective}</aside>
     <div className={run.ui.target?'reticle active':'reticle'}/>
     <div className="callout">
+      {run.online&&(!run.fight.hp||run.online.state.shield>0||run.online.state.alert)&&<div className="notice">{!run.fight.hp?'Fallen · Respawning…':run.online.state.shield>0?'Protected · '+Math.ceil(run.online.state.shield)+'s':run.online.state.alert}</div>}
       {run.hazards.alert && <div className="notice">{run.hazards.alert}</div>}
       {run.ui.ttl>0 && <div className="notice">{run.ui.message}</div>}
       {run.ui.target && <div><kbd>E</kbd>{run.ui.target.prompt}</div>}
