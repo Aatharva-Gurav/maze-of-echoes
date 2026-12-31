@@ -14,6 +14,7 @@ export function onlineRun(lobby,packet,send,sound){
     get state(){return latest},
     receive(m){
       latest=m
+      run.quest.progress=m.progress
       Object.assign(fight,m.fight,{hero:m.hero})
       journey.enemies=m.enemies
       Object.assign(run.pose,m.pose)

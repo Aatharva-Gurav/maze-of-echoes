@@ -12,6 +12,16 @@ function setup(r){
   enter(r,arena,()=>{})
   return arena
 }
+function finishMission(r,arena){
+  for(const site of r.quest.sites){
+    const seal=site.seal
+    seal.solution.forEach(name=>seal.press(name))
+    seal.advance(3)
+    assert.ok(!arena.blocked(site.x,site.z))
+    arena.step({x:site.x,z:site.z,yaw:0,pitch:0},.02,0,0,false)
+  }
+  assert.equal(r.quest.progress,2)
+}
 function open(r){
   const seal=r.seals.rune
   seal.solution.forEach(n=>seal.press(n))
@@ -42,6 +52,9 @@ for(const difficulty of ['Beginner','Standard','Expert']){
         assert.equal(copy.journey.index,i)
         assert.equal(arena.atExit(goal),false)
         for(const e of enemies)e.hp=0
+        assert.equal(arena.atExit(goal),false)
+        finishMission(r,arena)
+        assert.equal(decode(encode(r)).quest.progress,2)
         assert.equal(arena.atExit(goal),true)
         assert.equal(cross(r),null)
         r.finish()
@@ -70,6 +83,7 @@ test('Guardian alternates strikes and slams, can be killed with weapons',()=>{
   for(let i=0;i<4;i++){
     open(r)
     for(const e of r.journey.enemies)e.hp=0
+    finishMission(r,setup(r))
     r.finish()
     r=cross(r)
   }
@@ -91,6 +105,7 @@ test('Guardian alternates strikes and slams, can be killed with weapons',()=>{
   }
   assert.equal(boss.hp,0)
   assert.ok(r.fight.hp>0)
+  finishMission(r,arena)
   assert.equal(arena.atExit(center(r.layout.exit,r.layout.size)),true)
 })
 
@@ -107,6 +122,7 @@ test('solo spirits rotate across worlds, spawn at medium cadence and never lock 
     assert.ok(!r.ghost)
     step(15)
     assert.equal(r.ghost.role,index%4)
+    finishMission(r,arena)
     assert.ok(arena.atExit(center(r.layout.exit,r.layout.size)))
     r.ghost.hp=0
     step(1)

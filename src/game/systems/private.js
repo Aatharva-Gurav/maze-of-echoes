@@ -1,3 +1,4 @@
+import {objective} from './quest.js'
 export const defaults={
   mode:'Competitive',maxPlayers:4,difficulty:'Standard',loss:30,ghosts:'Normal',
   reset:true,scaling:true,protection:5
@@ -19,10 +20,9 @@ export const relics=['rune fragments','drain valves','fire seals','heat sources'
 
 // Personal discoveries survive another player's crossing. Puzzle mechanisms are shared.
 export function mission(w,p){
-  const i=w.index,{rune,floor,lever}=w.run.seals
-  if(!rune.solved)return 'Read the standing tablet and break the rune seal'
-  if(i>=1&&!lever.solved)return ['','Restore drainage power','Cool the basalt','Light the hearths','Decode the grove'][i]+' · Seek the bronze levers in the crystal room'
-  if((i===3||i===4)&&!floor.solved)return 'Decipher the floor stones in the guardian hall'
+  const i=w.index
+  const task=objective(w.run,p.progress)
+  if(task)return task
   if(i===2&&!p.crossed&&w.run.hazards.traps.length)return 'Cross a trapped passage along its edge'
   return ''
 }

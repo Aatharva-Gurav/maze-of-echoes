@@ -1,3 +1,4 @@
+import {attune} from '../src/game/systems/quest.js'
 import {searchCache} from '../src/game/systems/seals.js'
 import {randomUUID,randomInt} from 'node:crypto'
 import {begin,pursuit} from '../src/game/systems/campaign.js'
@@ -59,7 +60,7 @@ export class Room{
   spawn(p,index){
     if(index===5){p.done=true;return}
     const w=this.world(index)
-    Object.assign(p,{index,found:new Set(),keys:new Set(),crossed:false,route:pursuit(w.world,w.run.layout.size),
+    Object.assign(p,{index,progress:0,found:new Set(),keys:new Set(),crossed:false,route:pursuit(w.world,w.run.layout.size),
       hazards:createHazards(w.run.layout,w.run.seals.start),mistakes:0})
     this.revive(p)
   }
@@ -209,6 +210,11 @@ export class Room{
         }
         if(!alive(p))continue
         p.hazards.update(p.pose,dt,sound(p),msg=>notify(p,msg))
+        if(attune(w.run,p.progress,p.pose)){
+          p.progress++
+          sound(p).cue('reward')
+          notify(p,p.progress===2?'Both circles awakened':'First circle awakened')
+        }
         const id=cellAt(p.pose,layout.size)
         const trap=p.hazards.traps.find(t=>t.id===id)
         if(trap){
@@ -245,7 +251,7 @@ export class Room{
     const objective=mission(w,p)||(w.phase==='forming'?'Gathering guardians · '+Math.ceil(w.clock)+'s':
       w.phase==='pending'?'Seek the portal chamber':this.open(w,p)?'Enter the portal · No return':
       w.phase==='active'?'Defeat '+w.mobs.filter(e=>e.warden&&e.hp).length+' × '+guardians[w.index]:'Defeat the remaining hunters')
-    return {type:'state',hero:p.hero,index:p.index,pose:p.pose,shield:p.shield,loot:p.loot,objective,open:this.open(w,p),
+    return {type:'state',progress:p.progress,hero:p.hero,index:p.index,pose:p.pose,shield:p.shield,loot:p.loot,objective,open:this.open(w,p),
       message:p.ttl?p.message:'',cues:p.cues.splice(0),found:[...p.found],drops:w.drops,ghost:w.ghost,
       enemies:w.mobs,party:this.players.filter(q=>q!==p&&!q.done&&q.online&&q.index===p.index).map(actor),
       fight:{...fight,enemy:enemy?{name:enemy.name,hp:enemy.hp,max:enemy.max,attack:enemy.attack,slam:enemy.slam,impactAt:enemy.impactAt}:{hp:0,max:1}},

@@ -1,3 +1,5 @@
+import {objective as task} from '../game/systems/quest.js'
+import '../styles/field.css'
 import { useEffect, useRef, useState } from 'react'
 import { formatTime } from '../game/systems/expedition'
 import { configurations } from '../game/generation/grid'
@@ -72,10 +74,7 @@ export function ExpeditionHud({run,mapRef,expanded}) {
     const timer=setInterval(()=>setStats(run.summary()),100)
     return ()=>clearInterval(timer)
   },[run])
-  const near=run.seals.all.slice(1).find(({room})=>Math.hypot(run.pose.x-room.x*6,run.pose.z-room.z*6)<9)
-  const objective=run.online?.goal||(!run.seals.rune.solved?'Read the standing tablet · Break the rune seal'
-    : near && !near.solved?near.name+' · '+near.state.progress+' / '+near.solution.length+' · Read the tablet'
-    :run.journey.cleared?'Enter the portal · No return':run.journey.last?'Defeat the Guardian of Echoes':
+  const objective=run.online?.goal||task(run,run.quest.progress)||(run.journey.cleared?'Enter the portal · No return':run.journey.last?'Defeat the Guardian of Echoes':
       'Defeat the guards · '+run.journey.enemies.filter(e=>e.hp).length+' left')
   return <>
     <div className="runStats">
@@ -83,7 +82,7 @@ export function ExpeditionHud({run,mapRef,expanded}) {
       {run.online&&<span> · {run.online.state.loot} gold</span>}
       <time>{stats.time}</time>
     </div>
-    <aside className="objective"><small>{run.journey.index+1} / 5　{run.journey.world.name}</small><br/>{objective}</aside>
+    <aside className="objective"><small>{run.journey.world.name}</small><strong>{run.quest.name}　{run.quest.progress}/2</strong>{objective}</aside>
     <div className={run.ui.target?'reticle active':'reticle'}/>
     <div className="callout">
       {run.online&&(!run.fight.hp||run.online.state.shield>0||run.online.state.alert)&&<div className="notice">{!run.fight.hp?'Fallen · Respawning…':run.online.state.shield>0?'Protected · '+Math.ceil(run.online.state.shield)+'s':run.online.state.alert}</div>}
@@ -94,7 +93,7 @@ export function ExpeditionHud({run,mapRef,expanded}) {
     <div className={expanded?'atlas large':'atlas'}>
       {expanded && <h2>Explored · {stats.percent}%</h2>}
       <canvas ref={mapRef} aria-label="Explored map" width={expanded?800:320} height={expanded?800:320}/>
-      <small>{expanded?run.layout.difficulty+' · ':''}Seed {run.layout.seed}</small>
+      {expanded?<small>{run.layout.difficulty} · Seed {run.layout.seed}</small>:<small>N</small>}
       {expanded && <div className="legend">
         ● Enemy　⌂ Entrance　◎ Exit　♦ Shard　✓ Collected<br/>
         A Archive　C Crystal　R Ruins　G Guardian　S Secret

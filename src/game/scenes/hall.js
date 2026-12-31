@@ -55,6 +55,12 @@ export function buildHall(scene,kit,materials) {
   const gem=batch(new T.OctahedronGeometry(.5),materials.crystal,false)
   const leaf=batch(new T.ConeGeometry(.055,1,4),materials.moss,false)
 
+  // Sink the arcade and outer ruins into a continuous rock bed.
+  brick(0,-2.5,0,160,4,160)
+  for(let i=0;i<80;i++){
+    const a=i*2.4,r=24+7*Math.sin(i*17)
+    rock(r*Math.cos(a),-1,r*Math.sin(a),9,6+5*Math.sin(i),8,a)
+  }
   for(const [x,z,X,Z] of floors) {
     for(let j=z;j<Z;j++) {
       const count=Math.round((X-x)/(1.25+.32*random()))

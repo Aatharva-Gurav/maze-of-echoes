@@ -1,0 +1,22 @@
+.hud .field{background:radial-gradient(ellipse at center,transparent 52%,#06070952),linear-gradient(0deg,#05080be0,transparent 24%,transparent 79%,#05080bc9)}
+.hud .runStats,.hud .objective{left:3vw;border:none;background:none;box-shadow:none;padding:0;text-shadow:0 2px 4px #000,0 0 9px #000;z-index:2}
+.hud .runStats{top:3vh;color:#f3e6cd;font:13px Georgia;gap:9px;line-height:24px}
+.hud .runStats time{font:13px Georgia;letter-spacing:.09em;color:#dbc5a0}
+.hud .runStats+.objective{top:calc(3vh + 34px);max-width:min(58vw,370px);font:clamp(12px,1vw,15px)/1.45 Georgia;color:#f6efe1;padding:0 15px 10px 0;background:linear-gradient(90deg,#0508086b,transparent)}
+.hud .objective small{display:block;color:#edca8e;font:10px/1.7 Georgia;letter-spacing:.18em;text-transform:uppercase}
+.hud .objective strong{display:block;color:#fff2d9;font:small-caps 18px/1.45 Georgia;letter-spacing:.045em;border-bottom:1px solid #cbab7070;margin:1px 0 5px}
+.hud .atlas:not(.large){right:3vw;top:4vh;border-radius:50%;padding:5px;background:radial-gradient(#121f24e0,#080d0eeb);box-shadow:0 0 0 2px #090a09,0 0 0 3px #c4aa79ac,0 5px 22px #000a;z-index:2}
+.hud .atlas:not(.large) canvas{width:clamp(86px,14vw,165px);border-radius:50%;border:1px solid #d7c49655}
+.hud .atlas:not(.large) small{position:absolute;top:-17px;left:50%;transform:translateX(-50%);background:#16150e;color:#ffdf96;border:1px solid #9a7949;padding:2px 5px}
+.hud .field .vitals,.hud .field .loadout{bottom:6%;color:#e4d3b4;font:small-caps 13px/1.6 Georgia;letter-spacing:.08em}
+.field .vitals span{font:13px Georgia;color:#fff5e0}
+.field .track{position:relative;height:10px;border-color:#af925e;padding:1px;background:#140e0b;box-shadow:0 1px 6px #000;margin:3px 0 7px}
+.field .track:before,.field .track:after{content:'';position:absolute;width:7px;height:7px;transform:rotate(45deg);background:#282019;border:1px solid #d2ae70;left:-5px;top:0}
+.field .track:after{left:auto;right:-5px}
+.field .track>div{transition:width .14s;background:linear-gradient(#ee8e65,#bc3022 42%,#6d110b)}
+.field .loadout b{color:#ffe9b7;font-size:clamp(15px,1.5vw,24px)}
+.hud .field .challenger{bottom:8%;width:28vw}
+.field .duel-keys{font:11px Georgia;letter-spacing:.06em;color:#dac9ad}
+.hud .callout{z-index:2}
+@media(max-width:700px){.field .duel-keys{display:none}.hud .field .loadout{font-size:10px;letter-spacing:0}.hud .field .challenger{bottom:21%;width:50vw}.hud .objective strong{font-size:14px}.hud .callout{bottom:34%}}
+@media(max-height:500px){.hud .objective small,.field .duel-keys{display:none}.hud .runStats+.objective{top:38px}.hud .field .vitals,.hud .field .loadout{bottom:1%}}

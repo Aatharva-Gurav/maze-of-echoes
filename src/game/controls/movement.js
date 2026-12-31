@@ -65,8 +65,9 @@ export function bindMovement(canvas, camera, events) {
     held.add(event.code)
   })
   listen(window,'keyup',event=>held.delete(event.code))
+  let gait=0,weight=0
   function pose() {
-    camera.position.set(player.x,1.65,player.z)
+    camera.position.set(player.x,1.65+weight*.024*Math.sin(gait*2),player.z)
     camera.rotation.set(player.pitch,player.yaw,0,'YXZ')
   }
   return {
@@ -74,7 +75,7 @@ export function bindMovement(canvas, camera, events) {
       if(reset) {
         world=level
         Object.assign(player,world.start)
-        stride=0
+        weight=gait=stride=0
       }
       active=true
       pose()
@@ -96,7 +97,10 @@ export function bindMovement(canvas, camera, events) {
         const step=dt*(sprint?5.4:3.2)*(world.speed?.()??1)
         world.move(player,step*dx,step*dz)
       }
-      stride+=Math.hypot(player.x-x,player.z-z)
+      const distance=Math.hypot(player.x-x,player.z-z)
+      stride+=distance
+      gait+=distance*Math.PI/1.42
+      weight+=((events.motionEnabled?.()&&distance>.001?1:0)-weight)*(1-Math.exp(-12*dt))
       if(stride>1.42) { events.footstep(); stride=0 }
       events.visit?.(player,dt)
       pose()

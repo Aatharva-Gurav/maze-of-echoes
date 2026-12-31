@@ -26,13 +26,7 @@ Press E while facing an object. Tablets give the sequence and reading direction.
 
 ## Progress
 
-| World | Requirements before guardian muster |
-| --- | --- |
-| Forgotten Archive | Decode the entry tablet, break the rune seal |
-| Drowned Kingdom | Restore power with the lever sequence |
-| Ashen Labyrinth | Cool the passage with the levers, cross a trap when present |
-| Frozen Citadel | Solve the lever and floor sequences |
-| Hollowwood | Solve both secondary inscriptions |
+Each player must stand inside both active circles in order. Solve the floor stones in the Guardian hall and the levers in the Crystal chamber to power them. The Archive, Labyrinth and Hollowwood start in the Guardian hall. The Kingdom and Citadel start in the Crystal chamber. The Ashen Labyrinth also requires crossing a trapped passage when present in private rooms.
 
 Collectibles, vault rewards and ghosts never lock a portal. Every world begins with the rune puzzle. Linked puzzles and opened doors are shared. Gold-lit discoveries use proximity pickup and occupy the seeded shard locations. Search branch ends and secret rooms. Floor stones and bronze levers open the hidden compartments. Entering the far chamber after qualifying starts a five-second window. Each eligible player counts once. Late arrivals can help without increasing the count. Defeat the remaining hunters and all guardians to open the portal. Each crossing advances one player permanently. With reset enabled the previous chamber requires a fresh encounter. Only the last crossing records that player's escape.
 

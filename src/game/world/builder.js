@@ -68,6 +68,29 @@ export function buildDungeon(run,kit,shared,props) {
     shade.setMatrixAt(i,new T.Matrix4().makeScale(2.7*w,1,2.7*d).setPosition(x,.023,z))
   })
   scene.add(shade)
+  const circles=run.quest.sites.map(({x,z})=>{
+    const group=new T.Group()
+    const bronze=shared.materials.bronze
+    const glow=own(new T.MeshBasicMaterial({color:0x7affed}))
+    for(const r of [.82,.96,1.04]){
+      const band=new T.Mesh(own(new T.TorusGeometry(r,.029,6,64)),r===.96?glow:bronze)
+      band.rotation.x=Math.PI/2
+      group.add(band)
+    }
+    const stone=own(new T.BoxGeometry(.055,.04,.22))
+    for(let i=0;i<24;i++){
+      const tick=new T.Mesh(stone,i%3?bronze:glow)
+      tick.rotation.y=i*Math.PI/12
+      tick.translateZ(.68)
+      group.add(tick)
+    }
+    const beam=new T.PointLight(0x54ffda,0,3)
+    beam.position.y=.55
+    group.position.set(x,.045,z)
+    group.add(beam)
+    scene.add(group)
+    return {beam,glow}
+  })
   const animateSeals=mechanisms(scene,run,kit,shared.materials,own,glow)
   const animateTraps=buildTraps(scene,run.hazards,shared.materials,own,glow)
   const gold=own(new T.MeshStandardMaterial({
@@ -142,6 +165,11 @@ export function buildDungeon(run,kit,shared,props) {
       const {x,z}=position
       camera.updateMatrixWorld()
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      circles.forEach(({beam,glow},i)=>{
+        const active=i===run.quest.progress&&run.quest.sites[i].seal.solved
+        glow.color.setHex(active?0x72fff2:i<run.quest.progress?0xe8ae46:0x514132)
+        beam.intensity=active?6+2*Math.sin(time*3):0
+      })
       animateSeals(time,position)
       animateTraps(time,position)
       portals[0].visible=false

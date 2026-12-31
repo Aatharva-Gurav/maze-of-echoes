@@ -22,7 +22,7 @@ export function encode(run) {
     enemies:j.enemies.map(e=>[e.x,e.z,e.hp,e.awake]),
     player:player&&[player.hp,player.energy,player.slot,player.tonics]
   }
-  return JSON.stringify({journey,
+  return JSON.stringify({journey,progress:run.quest?.progress??0,
     version:1,seed:layout.seed,difficulty:layout.difficulty,pose,elapsed:run.duration(),
     seen:[...run.seen],collected:[...run.collected],
     seals:seals.all.map(s=>s.state.progress),
@@ -63,6 +63,9 @@ export function decode(raw) {
     seal.state.progress=n
     seal.advance(2)
   })
+  check(count(data.progress??0,2))
+  run.quest.progress=data.progress??0
+  for(const site of run.quest.sites.slice(0,run.quest.progress))check(site.seal.solved&&seals.rune.solved)
   list(data.chests,seals.chests.length).forEach((pair,i)=>{
     const [opened,discovered]=list(pair,2)
     const chest=seals.chests[i]

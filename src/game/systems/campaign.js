@@ -1,3 +1,4 @@
+import {quest,attune,objective} from './quest.js'
 import {haunt,frequencies} from './ghosts.js'
 import { generate } from '../generation/generator.js'
 import { center, cellAt, distances, adjacent, TILE } from '../generation/grid.js'
@@ -16,6 +17,7 @@ export function begin(difficulty,seed,index=0,history=[]){
   if(!worlds[index]||history.length!==index)throw Error('Invalid world')
   const run=createRun(generate(difficulty,worldSeed(seed,index)))
   const {size,exit,spawn,grid,rooms}=run.layout
+  run.quest=quest(run,index)
   const last=index===worlds.length-1
   const enemies=[]
   function add(id,name,max,warden=false){
@@ -35,7 +37,7 @@ export function begin(difficulty,seed,index=0,history=[]){
   add(rooms[1].center,worlds[index].warden,last?375:98+index*14,true)
   run.journey={seed,index,history,enemies,world:worlds[index],last,
     get cleared(){return enemies.every(e=>!e.hp)},
-    get unlocked(){return run.seals.rune.solved&&this.cleared}}
+    get unlocked(){return !objective(run,run.quest.progress)&&this.cleared}}
   return run
 }
 export function cross(run){
@@ -113,6 +115,11 @@ export function enter(run,world,cue){
   const targets=[...enemies]
   const hauntState={run,world,index:j.index,cycle:0,ghostIn:frequencies.Normal/2}
   const combat=createCombat(cue,world.blocked,{enemies:targets,world,follow(p,dt){
+    if(attune(run,run.quest.progress,p)){
+      run.quest.progress++
+      cue('reward')
+      run.notify(run.quest.progress===2?'Mission complete':'First circle awakened')
+    }
     haunt(hauntState,[{pose:p}],dt,frequencies.Normal,()=>({cue}),(_,message)=>run.notify(message),
       ()=>j.cleared?'The portal is awake':'The tablets remember which stones to press')
     const g=run.ghost=hauntState.ghost
