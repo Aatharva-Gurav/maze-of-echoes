@@ -4,7 +4,9 @@ import {PGlite} from '@electric-sql/pglite'
 import {randomUUID} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import {classifyAuthError,classifyResponseError,classifyTransportError} from '../src/game/systems/cloud.js'
+import {onlineRun} from '../src/game/systems/online.js'
 import {handle} from '../server/cloud.js'
+import {Room} from '../server/room.js'
 
 test('client error classification gives actionable messages without discarding status or hiding SPA fallback',()=>{
   const disabled=classifyAuthError({code:'anonymous_provider_disabled',message:'Anonymous sign-ins are disabled'})
@@ -114,4 +116,28 @@ test('lobby skips realtime.send, failed broadcast does not abort gameplay ticks,
   // Even when realtime.send threw, the authoritative room state update succeeded.
   const roomRows=(await db.query('select version from maze.rooms where code=$1',[created.lobby.code])).rows
   assert.equal(Number(roomRows[0].version),moved.version)
+})
+
+test('onlineRun only transmits server-accepted action keys so WASD and map keys do not disconnect',()=>{
+  const room=new Room({},131)
+  const host=room.join('Host')
+  host.ready=true
+  room.start(host)
+  const packet=room.snapshot(host)
+  const sent=[]
+  const lobby={config:room.config,seed:room.seed}
+  const run=onlineRun(lobby,packet,m=>sent.push(m),{cue(){}})
+  const world={}
+  run.online.bind(world)
+  const pose={x:packet.pose.x,z:packet.pose.z,yaw:0,pitch:0}
+  // Movement, sprint, map, and arrow keys must not be sent as key actions.
+  for(const k of ['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','KeyM','Tab'])
+    world.input(k,pose,1,0)
+  assert.equal(sent.length,0)
+  // Valid combat/utility keys and release still transmit.
+  for(const k of ['guard','attack','KeyR','Space','Digit1','Digit2','Digit3'])
+    world.input(k,pose,1,0)
+  world.input('release',pose,0,0)
+  assert.deepEqual(sent.map(m=>m.type),['key','key','key','key','key','key','key','move','key'])
+  assert.deepEqual(sent.filter(m=>m.type==='key').map(m=>m.key),['guard','attack','KeyR','Space','Digit1','Digit2','Digit3','release'])
 })

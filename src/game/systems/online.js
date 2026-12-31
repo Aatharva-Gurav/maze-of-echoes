@@ -1,7 +1,8 @@
-import {begin} from './campaign'
-import {relics} from './private'
+import {begin} from './campaign.js'
+import {relics} from './private.js'
 
 const wrapYaw=n=>Math.atan2(Math.sin(n),Math.cos(n))
+const validKeys=new Set(['guard','release','attack','KeyR','Space','Digit1','Digit2','Digit3'])
 export function onlineRun(lobby,packet,send,sound){
   const {index}=packet
   const run=begin(lobby.config.difficulty,lobby.seed,index,Array(index).fill(null))
@@ -40,7 +41,7 @@ export function onlineRun(lobby,packet,send,sound){
       world.atExit=()=>false
       world.input=(key,p,f,r)=>{
         if(key==='release')transmit({type:'move',x:0,z:0,yaw:wrapYaw(p.yaw),pitch:p.pitch})
-        transmit({type:'key',key,f,r})
+        if(validKeys.has(key))transmit({type:'key',key,f,r})
       }
       world.step=(p,dt,x,z,sprint)=>{
         const now=performance.now()
