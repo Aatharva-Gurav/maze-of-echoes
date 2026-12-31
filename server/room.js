@@ -52,7 +52,7 @@ export class Room{
     const mobs=run.journey.enemies.slice()
     const boss=mobs.pop()
     boss.name=guardians[index]
-    const w={index,run,boxes,world,mobs,boss,drops:[],cycle:0,ghostIn:frequencies[this.config.ghosts]*.5,
+    const w={index,run,boxes,world,mobs,boss,initial:mobs.map(e=>({...e})),drops:[],cycle:0,ghostIn:frequencies[this.config.ghosts]*.5,
       participants:new Set(),phase:'pending',clock:0}
     this.worlds.set(index,w)
     return w
@@ -240,7 +240,7 @@ export class Room{
         })
         if(this.open(w,p)&&w.world.atExit(p.pose)){
           if(this.config.reset){
-            w.mobs=w.mobs.filter(e=>!e.warden)
+            w.mobs=w.initial.map(e=>({...e}))
             w.participants.clear()
             w.phase='pending'
           }

@@ -4,7 +4,7 @@ Choose a preferred [Wayfarer](https://higgsfield.ai/3d-jutsu/77c68fde-32d1-47a2-
 
 Select **Multiplayer** or **Play → Private rooms**. The host enters a name, chooses the rules, creates a room and shares its code. Guests choose **Join** and enter a name and the code. Everyone, including the host, presses **Ready**. The host starts the expedition. A party of one can also test a room.
 
-Run `npm ci`, `npm run build`, then `npm run preview` on the host. For friends on the same trusted network, use `npm run preview -- --host 0.0.0.0` and open the printed Network address on each device. A localhost link only works on the host. Copy the code manually if clipboard access is unavailable. This is a local preview build. No public hosting, matchmaking or account service is included. Serving dist as static files alone omits the room server.
+For local play without Supabase use `npm ci` and `npm run dev` with both Supabase variables absent. For production and configured previews follow [Supabase setup](../SUPABASE_SETUP.md). Deploy the repository including the API. A static copy of dist omits the room server.
 
 ## Rules
 
@@ -42,6 +42,6 @@ The [Higgsfield Veilbound project](https://higgsfield.ai/3d-jutsu/124ef74a-12f7-
 
 ## Scope and recovery
 
-Rooms are in memory on one server. Reopen Multiplayer and use **Reconnect** in the same tab within two minutes after losing the connection. Leaving explicitly releases the seat. Server restarts clear rooms. Solo saves remain separate. Solo uses the same ghost roles at Normal frequency. Transient ghosts reset when a solo save reloads. Room missions, gold and encounter scaling apply to private expeditions only. The final room uses the existing Hollowwood arena. A dedicated Grand Town Hall, persistent multiplayer accounts, full ghost character animation and WAN playtesting remain future work.
+Reopen Multiplayer and use **Reconnect** in the same tab. Leaving explicitly releases the seat. Unconfigured local development rooms live in memory and allow two minutes for reconnect. Supabase rooms expire 24 hours after creation. Disconnected lobby seats can be reclaimed after two minutes. Keep the same browser profile to preserve guest identity. Solo saves remain separate. Solo uses the same ghost roles at Normal frequency. Transient ghosts reset when a solo save reloads. Room missions, gold and encounter scaling apply to private expeditions only. The final room uses the existing Hollowwood arena. A dedicated Grand Town Hall, cross-device account recovery, full ghost character animation and WAN playtesting remain future work.
 
 Run `node --test tests/*.test.js` and `npm run build`. tests/socket.test.js opens an ephemeral local port. tests/rooms.test.js uses controlled simulation positions and state to exercise progression, loot and encounters without waiting for full runs.

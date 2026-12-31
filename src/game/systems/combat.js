@@ -186,5 +186,15 @@ export function createCombat(cue=()=>{},obstacle=blocked,arena=null) {
       cue(enemy.species??'warning')
     }
   }
-  return {state,step,input,start:{...start,pitch:-.111},atExit:p=>s.hp>0&&atExit(p)}
+  return {state,step,input,start:{...start,pitch:-.111},atExit:p=>s.hp>0&&atExit(p),
+    checkpoint(){
+      const {enemy,enemies,...values}=state
+      return {values,applied,evadeX,evadeZ}
+    },
+    restore(data){
+      Object.assign(state,data.values)
+      applied=data.applied
+      evadeX=data.evadeX
+      evadeZ=data.evadeZ
+    }}
 }

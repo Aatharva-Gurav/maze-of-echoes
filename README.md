@@ -59,7 +59,7 @@ Select Play → Training Hall. Walk to the bronze circle in front of the blue ga
 
 Graphics quality changes the render scale cap and particle count. The Training Hall also uses a cached directional shadow map. Low uses 0.68, no directional shadows and 180 particles. Medium uses 1, 1024 and 480. High uses 1.5, 2048 and 900. Device pixel ratio can cap resolution further. Motion starts from the system setting. Mute, volume, mouse sensitivity and graphics preferences are saved locally when browser storage is available.
 
-The audio engine starts on a button press and synthesizes ambience and gameplay cues. Multiplayer, daily challenges, leaderboards and profile remain previews. Saves stay in this browser.
+The audio engine starts on a button press and synthesizes ambience and gameplay cues. Solo saves stay in this browser. See [Supabase setup](SUPABASE_SETUP.md) for private multiplayer, deployment and post-release edits. Profile and leaderboard data are backend records without a public browser view.
 
 ## Optional recorded sound replacements
 

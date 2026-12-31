@@ -85,7 +85,6 @@ export function pursuit(world,size){
   }
   return (p,dt,enemies)=>{
     age+=dt
-    if(target<0||(age>.34&&target!==key(p))||age>1.5){rebuild(p);age=0}
     for(const e of enemies){
       e.moving=false
       if(!e.hp||e.attack||e.stagger||!e.awake)continue
@@ -95,6 +94,8 @@ export function pursuit(world,size){
       if(clear(e,p)){
         if(dist<(e.boss?2.8:e.species==='tide'?1.96:1.7))continue
       }else{
+        // Cold room ticks need a flood search only for obstructed pursuit.
+        if(target<0||(age>.34&&target!==key(p))||age>1.5){rebuild(p);age=0}
         // Near corners the rounded grid point can be inside a collider. Rejoin
         // the field through a visible node, then look ahead along clear edges.
         let id=-1,best=Infinity
@@ -118,7 +119,12 @@ export function pursuit(world,size){
       const old={x:e.x,z:e.z}
       const step=Math.min(speed*dt,Math.hypot(dest.x-e.x,dest.z-e.z))
       world.move(e,Math.sin(yaw)*step,Math.cos(yaw)*step)
-      if(enemies.some(o=>o!==e&&o.hp&&Math.hypot(o.x-e.x,o.z-e.z)<.96))Object.assign(e,old)
+      // Merging packs can already overlap after a target change. Allow separation.
+      if(enemies.some(o=>{
+        if(o===e||!o.hp)return false
+        const gap=Math.hypot(o.x-e.x,o.z-e.z)
+        return gap<.96&&gap<=Math.hypot(o.x-old.x,o.z-old.z)
+      }))Object.assign(e,old)
       e.moving=e.x!==old.x||e.z!==old.z
       if(e.moving)e.yaw=yaw
     }

@@ -4,6 +4,13 @@ import {begin,enter,pursuit} from '../src/game/systems/campaign.js'
 import {fixtures,collision} from '../src/game/physics/dungeon.js'
 import {Room} from '../server/room.js'
 
+test('overlapping hunters can separate and resume pursuit',()=>{
+  const route=pursuit({blocked:()=>false,move(e,x,z){e.x+=x;e.z+=z}},5)
+  const lead={x:4,z:4,hp:1,awake:true},tail={...lead,x:3.6}
+  for(let i=0;i<20;i++)route({x:12,z:4},.05,[lead,tail])
+  assert.ok(lead.x>6&&tail.x>5&&lead.x-tail.x>=.96)
+})
+
 function approach(e,p,step){
   const dist=()=>Math.hypot(e.x-p.x,e.z-p.z)
   const before=dist()

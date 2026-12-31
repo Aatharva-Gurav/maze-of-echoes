@@ -47,7 +47,7 @@ export default function Rooms({lobby,send,error,close}){
         <h3>{lobby.code}</h3>
         <div className="roomTabs"><button onClick={()=>share(false)}>Copy code</button><button onClick={()=>share(true)}>Copy link</button></div>
         <small>{copied||'Seed '+lobby.seed}</small>
-        {lobby.players.map((p,i)=><p key={p.id}>{p.name} · {heroes[p.hero]} {i===0?'· Host':''} {p.id===lobby.id?'· You':''}<b>{!p.online?'Offline':p.ready?'Ready':'Waiting'}</b></p>)}
+        {lobby.players.map((p,i)=><p key={p.id}>{p.name} · {heroes[p.hero]} {i===0?'· Host':''} {p.id===lobby.id?'· You':''}<b>{!p.online?'Offline':p.ready?'Ready':p.present?'Online':'Waiting'}</b></p>)}
         <p>Ghosts · {lobby.config.ghosts}　 Protection · {lobby.config.protection}s<br/>
           Gold loss · {lobby.config.mode==='Competitive'?lobby.config.loss:0}%　 Portal reset · {lobby.config.reset?'On':'Off'}<br/>
           Guardians · {lobby.config.scaling?'One per participant':'One per party'}</p>

@@ -1,4 +1,5 @@
 import Rooms from '../components/Rooms'
+import {connect} from '../game/systems/cloud'
 import {onlineRun} from '../game/systems/online'
 import { useEffect, useRef, useState } from 'react'
 import MainMenu from '../pages/MainMenu'
@@ -47,7 +48,7 @@ export default function App() {
   function leave(reason=''){
     const ws=socket.current
     socket.current=null
-    if(ws?.readyState===1)ws.send(JSON.stringify({type:'leave'}))
+    if(!reason&&ws?.readyState===1)ws.send(JSON.stringify({type:'leave'}))
     ws?.close()
     if(!reason&&seat.current)sessionStorage.removeItem('echo-seat')
     if(live.current)engine.current.stop(true)
@@ -62,12 +63,12 @@ export default function App() {
     let ws=socket.current
     if(ws?.readyState===1)return ws.send(JSON.stringify(msg))
     if(ws)return
-    ws=socket.current=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/expedition')
+    ws=socket.current=connect()
     ws.onopen=()=>send(msg)
-    ws.onclose=()=>{if(socket.current===ws)leave('Connection lost. Reconnect within two minutes.')}
+    ws.onclose=e=>{if(socket.current===ws)leave(e.reason||'Connection lost. Reconnect within two minutes.')}
     ws.onmessage=e=>{
       if(socket.current!==ws)return
-      const m=JSON.parse(e.data)
+      const m=e.packet??JSON.parse(e.data)
       if(m.type==='error')return setRoomError(m.message)
       if(m.type==='lobby'){
         seat.current=m
