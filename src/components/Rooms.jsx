@@ -20,7 +20,11 @@ export default function Rooms({lobby,send,error,close}){
   function share(link){
     navigator.clipboard?.writeText(link?location.origin+'/?room='+lobby.code:lobby.code).then(()=>copy('Copied'),()=>copy('Select the code above'))
   }
-  const resume=JSON.parse(sessionStorage.getItem('echo-seat')||'null')
+  let resume=null
+  try{
+    const raw=JSON.parse(sessionStorage.getItem('echo-seat')||'null')
+    if(raw&&typeof raw.code==='string'&&/^[A-F0-9]{8}$/.test(raw.code)&&typeof raw.token==='string')resume=raw
+  }catch{resume=null}
   return <Panel title="Private expedition" close={close}>
     <section className="rooms">
       {!lobby?<form onSubmit={e=>{

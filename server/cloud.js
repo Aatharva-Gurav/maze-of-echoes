@@ -6,6 +6,7 @@ export class RequestError extends Error{}
 function check(ok,message='Invalid request'){if(!ok)throw new RequestError(message)}
 const validKey=['guard','release','attack','KeyR','Space','Digit1','Digit2','Digit3']
 const angle=n=>Number.isFinite(n)&&Math.abs(n)<100
+const wrapYaw=n=>Math.atan2(Math.sin(n),Math.cos(n))
 const round=n=>Math.round(n*1000)/1000
 function validate(m){
   check(m&&Number.isInteger(m.index)&&m.index>=0&&m.index<5)
@@ -14,10 +15,11 @@ function validate(m){
     check(validKey.includes(key)&&[f??0,r??0].every(angle))
     return {type,index,key,f,r}
   }
-  check(angle(yaw)&&angle(pitch)&&Math.abs(pitch)<=1.45)
-  if(type==='use')return {type,index,yaw,pitch}
+  check(Number.isFinite(yaw)&&Math.abs(yaw)<1e6&&angle(pitch)&&Math.abs(pitch)<=1.45)
+  const normalizedYaw=wrapYaw(yaw)
+  if(type==='use')return {type,index,yaw:normalizedYaw,pitch}
   check(type==='move'&&angle(x)&&angle(z))
-  return {type,index,x,z,sprint:sprint===true,yaw,pitch}
+  return {type,index,x,z,sprint:sprint===true,yaw:normalizedYaw,pitch}
 }
 function packet(room,p,row,session){
   const {topic_id,code,version}=row
@@ -63,16 +65,19 @@ async function transact(q,uid,m,hz,now,hello){
     room=restore(row.state)
   }
   const id=row.id
-  const sessions=await q('select * from maze.player_sessions where room_id=$1',[id])
+  let sessions=await q('select * from maze.player_sessions where room_id=$1',[id])
   let changed=hello
   if(!room.started){
+    let rotated=false
     for(const s of sessions){
       if(s.uid===uid||now-s.last_ms<=120000)continue
       room.players=room.players.filter(v=>v.id!==s.uid)
       await q('delete from maze.room_members where room_id=$1 and uid=$2',[id,s.uid])
       changed=true
+      rotated=true
     }
-    if(room.players.length!==sessions.length){
+    if(rotated){
+      sessions=sessions.filter(s=>room.players.some(v=>v.id===s.uid))
       ;[row]=await q('update maze.rooms set topic_id=gen_random_uuid() where id=$1 returning *',[id])
     }
   }
@@ -115,6 +120,7 @@ async function transact(q,uid,m,hz,now,hello){
     }
   }
   for(const s of sessions){
+    if(hello&&s.uid===uid)continue
     const v=room.players.find(v=>v.id===s.uid)
     if(!v)continue
     if(v.online&&now-s.last_ms>12000){
@@ -156,7 +162,17 @@ async function transact(q,uid,m,hz,now,hello){
     if(project)await q('select maze.project($1,$2::text::jsonb)',[id,doc])
     reply.version++
     const poses=room.players.filter(v=>room.started&&v.online&&!v.done).map(v=>[v.id,v.index,round(v.pose.x),round(v.pose.z),round(v.pose.yaw),round(v.fight.state.attack),v.fight.state.guard])
-    await q("select realtime.send($1::text::jsonb,'frame',$2,true)",[JSON.stringify({version:reply.version,poses}),reply.topic])
+    // Broadcast is a best-effort visual fast path; keep lobby operations independent and guard the transaction.
+    if(room.started&&poses.length){
+      await q('savepoint frame')
+      try{
+        await q("select realtime.send($1::text::jsonb,'frame',$2,true)",[JSON.stringify({version:reply.version,poses}),reply.topic])
+        await q('release savepoint frame')
+      }catch(e){
+        await q('rollback to savepoint frame')
+        console.warn('Realtime frame broadcast skipped',e?.code??e?.name)
+      }
+    }
   }
   if(!hello&&!changed&&reply.state)reply.state.cues=[]
   return reply

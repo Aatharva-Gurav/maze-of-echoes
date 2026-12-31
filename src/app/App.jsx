@@ -50,7 +50,7 @@ export default function App() {
     socket.current=null
     if(!reason&&ws?.readyState===1)ws.send(JSON.stringify({type:'leave'}))
     ws?.close()
-    if(!reason&&seat.current)sessionStorage.removeItem('echo-seat')
+    if(!reason&&seat.current){try{sessionStorage.removeItem('echo-seat')}catch{/* Storage may be blocked. */}}
     if(live.current)engine.current.stop(true)
     live.current=seat.current=null
     setLobby(null)
@@ -63,6 +63,7 @@ export default function App() {
     let ws=socket.current
     if(ws?.readyState===1)return ws.send(JSON.stringify(msg))
     if(ws)return
+    if(['create','join','resume'].includes(msg?.type))setRoomError('')
     ws=socket.current=connect()
     ws.onopen=()=>send(msg)
     ws.onclose=e=>{if(socket.current===ws)leave(e.reason||'Connection lost. Reconnect within two minutes.')}
@@ -72,7 +73,7 @@ export default function App() {
       if(m.type==='error')return setRoomError(m.message)
       if(m.type==='lobby'){
         seat.current=m
-        sessionStorage.setItem('echo-seat',JSON.stringify({code:m.code,token:m.token}))
+        try{sessionStorage.setItem('echo-seat',JSON.stringify({code:m.code,token:m.token}))}catch{/* Storage may be blocked. */}
         setRoomError('')
         setLobby(m)
       }else if(m.type==='escaped'){

@@ -1,6 +1,7 @@
 import {begin} from './campaign'
 import {relics} from './private'
 
+const wrapYaw=n=>Math.atan2(Math.sin(n),Math.cos(n))
 export function onlineRun(lobby,packet,send,sound){
   const {index}=packet
   const run=begin(lobby.config.difficulty,lobby.seed,index,Array(index).fill(null))
@@ -38,13 +39,13 @@ export function onlineRun(lobby,packet,send,sound){
     bind(world){
       world.atExit=()=>false
       world.input=(key,p,f,r)=>{
-        if(key==='release')transmit({type:'move',x:0,z:0,yaw:p.yaw,pitch:p.pitch})
+        if(key==='release')transmit({type:'move',x:0,z:0,yaw:wrapYaw(p.yaw),pitch:p.pitch})
         transmit({type:'key',key,f,r})
       }
       world.step=(p,dt,x,z,sprint)=>{
         const now=performance.now()
         if(now>=sendAt){
-          transmit({type:'move',x,z,sprint,yaw:p.yaw,pitch:p.pitch})
+          transmit({type:'move',x,z,sprint,yaw:wrapYaw(p.yaw),pitch:p.pitch})
           sendAt=now+40
         }
         const blend=Math.hypot(p.x-latest.pose.x,p.z-latest.pose.z)>1.4?1:1-Math.exp(-32*dt)
