@@ -121,35 +121,12 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
       root.add(altar)
       let crystal=altar.getObjectByName('Crystal')
       const biome=run.journey.index
-      if(biome){
-        crystal.visible=false
-        crystal=group(altar,0,1.59,0)
-        const light=own(new T.MeshStandardMaterial({
-          color:0xffffff,emissive:[0,0x52ff95,0xff5305,0x72cfff,0xdfff47][biome],
-          emissiveMap:stone.map,emissiveIntensity:2,roughness:.25,flatShading:true
-        }))
-        const gem=own(new T.OctahedronGeometry(1))
-        if(biome===1){
-          mesh(crystal,gem,light,0,0,0,.14,.17,.14)
-          for(let i=0;i<3;i++)mesh(crystal,tube,bronze,0,0,0,.29+i*.05).rotation.y=i*1.04
-        }else if(biome===2){
-          mesh(crystal,own(new T.IcosahedronGeometry(.2,1)),light,0,0,0)
-          for(let i=0;i<11;i++){
-            const a=i*Math.PI*2/11
-            mesh(crystal,gem,stone,.31*Math.sin(a),.31*Math.cos(a),0,.076,.14,.11).rotation.z=-a
-          }
-        }else if(biome===3){
-          for(let i=-2;i<=2;i++)mesh(crystal,gem,light,i*.136,0,0,.08,.43-Math.abs(i)*.093,.08).rotation.z=-i*.29
-        }else{
-          mesh(crystal,gem,light,0,.04,0,.12,.24,.12)
-          for(let i=0;i<10;i++){
-            const petal=group(crystal)
-            petal.rotation.y=i*.628
-            mesh(petal,gem,i%2?bronze:light,.21,-.14,0,.073,.26,.095).rotation.z=-.78
-          }
-        }
-      }
-      const plates=t.seal.options.map(name=>altar.getObjectByName('Plate_'+name))
+      crystal.visible=false
+      crystal=kit.instruments.getObjectByName('Instrument'+biome).clone()
+      crystal.position.set(0,1.75,0)
+      crystal.scale.setScalar(.86)
+      altar.add(crystal)
+      const plates=biome?[]:t.seal.options.map(name=>altar.getObjectByName('Plate_'+name))
       const sparks=group(root,0,1.45,0)
       for(let i=0;i<22;i++) {
         const a=i*2.4
@@ -157,8 +134,8 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
       }
       batch(sparks)
       return time=>{
-        crystal.rotation.y=time*.45
-        crystal.position.y=1.59+.055*Math.sin(time*2)+(t.seal.solved?.21:0)
+        crystal.rotation.y=.38*Math.sin(time*.85)
+        crystal.position.y=1.76+.055*Math.sin(time*2)+(t.seal.solved?.21:0)
         sparks.rotation.y=-.47*time
         plates.forEach((plate,i)=>{
           const n=t.seal.solution.indexOf(t.seal.options[i])

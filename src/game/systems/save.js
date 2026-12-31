@@ -23,7 +23,7 @@ export function encode(run) {
     player:player&&[player.hp,player.energy,player.slot,player.tonics]
   }
   return JSON.stringify({journey,progress:run.quest?.progress??0,
-    version:1,seed:layout.seed,difficulty:layout.difficulty,pose,elapsed:run.duration(),
+    instrument:seals.rune.puzzle?seals.rune.state:null,version:1,seed:layout.seed,difficulty:layout.difficulty,pose,elapsed:run.duration(),
     seen:[...run.seen],collected:[...run.collected],
     seals:seals.all.map(s=>s.state.progress),
     chests:seals.chests.map(c=>[c.opened,c.discovered]),
@@ -59,11 +59,28 @@ export function decode(raw) {
   // Restore the stable endpoint of a solved door or an opened lid.
   list(data.seals,seals.all.length).forEach((n,i)=>{
     const seal=seals.all[i]
+    if(seal.puzzle){
+      const saved=data.instrument
+      if(saved){
+        const {board,turns}=saved
+        const max=run.journey.index===2?seal.puzzle.goal:board?.map?.(()=>[0,3,0,2,1][run.journey.index])
+        check(count(turns)&&Array.isArray(board)&&board.length===seal.puzzle.initial.length&&board.every((v,j)=>count(v,max[j])))
+        Object.assign(seal.state,{board,turns})
+        check(n===(seal.solved?seal.solution.length:0))
+      }else{
+        // Older runs used a common three-to-five-symbol entrance seal.
+        const old=['Beginner','Standard','Expert'].indexOf(layout.difficulty)+3
+        check(count(n,old))
+        if(n===old)seal.solution.forEach(key=>seal.press(key))
+        n=seal.state.progress
+      }
+    }
     check(count(n,seal.solution.length))
     seal.state.progress=n
     seal.advance(2)
   })
-  check(count(data.progress??0,2))
+  if(data.instrument===undefined)data.progress=0
+  check(count(data.progress??0,run.quest.sites.length))
   run.quest.progress=data.progress??0
   for(const site of run.quest.sites.slice(0,run.quest.progress))check(site.seal.solved&&seals.rune.solved)
   list(data.chests,seals.chests.length).forEach((pair,i)=>{

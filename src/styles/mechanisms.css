@@ -26,3 +26,28 @@ dialog:has(dl) .action {margin-top:8px;min-height:34px;padding:9px}
 .previous button {margin:6px auto;font-size:12px}
 .previous button:last-child {font-size:10px;color:#eed5ac;min-height:24px}
 @media(max-width:640px){.keys{font-size:11px}.callout{width:90%}}
+dialog:has(.mechanism){max-height:92dvh;overflow:auto}
+.instruments{display:grid;grid-template-columns:repeat(var(--columns),1fr);gap:6px;margin:18px auto}
+.instruments button,.instrument-actions button{justify-content:center;padding:5px;letter-spacing:.05em;border:1px solid #907851;background:#061324}
+.instruments button:hover,.instrument-actions button:hover{background:#164356}
+.tiles{width:min(240px,64vw);position:relative;gap:1px}
+.tiles button{min-height:0;aspect-ratio:1;line-height:1;padding:0;font-size:clamp(22px,5vw,36px);color:#91f0e5}
+.world1 .tiles button{font-family:Consolas,monospace;font-size:clamp(36px,8vw,57px)}
+.world1 .tiles:before,.world1 .tiles:after{position:absolute;content:'➜';top:25%;transform:translateY(-50%);right:102%;color:#fdd083}
+.world1 .tiles:after{left:102%;right:auto;top:75%}
+.world4 .tiles .awake{background:#374f21;color:#daff8b;text-shadow:0 0 14px #baff43}
+.instrument-actions,.spires,.vessels{display:flex;gap:12px;align-items:end;justify-content:center}
+.spires>div,.vessels>div{width:30%;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:4px;padding:6px;border:1px solid #a88d5b;border-top:0;font-size:14px;height:106px}
+.spires span{display:block;height:17px;background:linear-gradient(#cefaff,#4a9bcf);border-radius:6px}
+.world1 .tiles{gap:0}
+.world1 .tiles button{border:0;box-shadow:inset 0 0 0 1px #98784977}
+.world1 .tiles svg{width:100%;height:100%;transition:transform .18s}
+@media(max-height:650px){
+  dialog:has(.mechanism){padding:14px 26px}
+  .mechanism p{margin:6px 0;font-size:14px;line-height:1.35}
+  .mechanism .instruments{margin:10px auto}
+  .mechanism .tiles{width:min(210px,43vh)}
+  .mechanism button:not(.tiles button){min-height:32px}
+  .mechanism .action{margin-top:6px}
+  .mechanism .vessels>div{max-height:18vh}
+}

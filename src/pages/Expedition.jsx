@@ -82,7 +82,7 @@ export function ExpeditionHud({run,mapRef,expanded}) {
       {run.online&&<span> · {run.online.state.loot} gold</span>}
       <time>{stats.time}</time>
     </div>
-    <aside className="objective"><small>{run.journey.world.name}</small><strong>{run.quest.name}　{run.quest.progress}/2</strong>{objective}</aside>
+    <aside className="objective"><small>{run.journey.world.name}</small><strong>{run.quest.name}　{run.quest.progress}/{run.quest.sites.length}</strong>{objective}</aside>
     <div className={run.ui.target?'reticle active':'reticle'}/>
     <div className="callout">
       {run.online&&(!run.fight.hp||run.online.state.shield>0||run.online.state.alert)&&<div className="notice">{!run.fight.hp?'Fallen · Respawning…':run.online.state.shield>0?'Protected · '+Math.ceil(run.online.state.shield)+'s':run.online.state.alert}</div>}

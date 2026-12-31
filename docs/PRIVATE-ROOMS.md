@@ -26,9 +26,17 @@ Press E while facing an object. Tablets give the sequence and reading direction.
 
 ## Progress
 
-Each player must stand inside both active circles in order. Solve the floor stones in the Guardian hall and the levers in the Crystal chamber to power them. The Archive, Labyrinth and Hollowwood start in the Guardian hall. The Kingdom and Citadel start in the Crystal chamber. The Ashen Labyrinth also requires crossing a trapped passage when present in private rooms.
+The [Higgsfield instruments](https://higgsfield.ai/3d-jutsu/0d2fd7bc-5804-45fe-bd57-e5244731d279) identify each entrance puzzle. The party shares the puzzle board. Every player must personally enter the active rings in order.
 
-Collectibles, vault rewards and ghosts never lock a portal. Every world begins with the rune puzzle. Linked puzzles and opened doors are shared. Gold-lit discoveries use proximity pickup and occupy the seeded shard locations. Search branch ends and secret rooms. Floor stones and bronze levers open the hidden compartments. Entering the far chamber after qualifying starts a five-second window. Each eligible player counts once. Late arrivals can help without increasing the count. Defeat the remaining hunters and all guardians to open the portal. Each crossing advances one player permanently. With reset enabled the previous chamber requires a fresh encounter. Only the last crossing records that player's escape.
+| World | Altar | Field mission |
+| --- | --- | --- |
+| Archive | Read the tablet and recall the runes | Solve the floor stones and bind the record |
+| Kingdom | Connect the pipe elbows | Set the Crystal chamber levers and release the sluice |
+| Labyrinth | Measure four litres of coolant | Vent the forge, cool the kiln and cross a trapped passage if present |
+| Citadel | Transfer the ice rings by size | Light three beacons ending near the exit |
+| Hollowwood | Restore the root network | Water the roots, break the floor seal and plant the heartseed in the northwest secret chamber |
+
+Collectibles, vault rewards and ghosts never lock a portal. Each world starts at its own altar. Linked puzzles and opened doors are shared. Gold-lit discoveries use proximity pickup and occupy the seeded shard locations. Search branch ends and secret rooms. Floor stones and bronze levers open the hidden compartments. Entering the far chamber after qualifying starts a five-second window. Each eligible player counts once. Late arrivals can help without increasing the count. Defeat the remaining hunters and all guardians to open the portal. Each crossing advances one player permanently. With reset enabled the previous chamber requires a fresh encounter. Only the last crossing records that player's escape.
 
 The [Higgsfield Veilbound project](https://higgsfield.ai/3d-jutsu/124ef74a-12f7-46a2-9d51-5b6c2e53e6ea) revision 1 supplies five original meshes in public/veil.glb. The Scribe, Siren, Pyre, Rime and Thorn each rotate through four roles. A wandering spirit hints, a shadow hunts isolated players, a fallen warrior guards a vault and a false guide misdirects with footsteps and a message. The first attempt occurs halfway through the interval after the rune seal opens. A world has at most one ghost at a time. A failed placement retries after three seconds.
 

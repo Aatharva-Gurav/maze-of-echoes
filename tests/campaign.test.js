@@ -15,12 +15,12 @@ function setup(r){
 function finishMission(r,arena){
   for(const site of r.quest.sites){
     const seal=site.seal
-    seal.solution.forEach(name=>seal.press(name))
+    if(!seal.solved)seal.solution.forEach(name=>seal.press(name))
     seal.advance(3)
     assert.ok(!arena.blocked(site.x,site.z))
     arena.step({x:site.x,z:site.z,yaw:0,pitch:0},.02,0,0,false)
   }
-  assert.equal(r.quest.progress,2)
+  assert.equal(r.quest.progress,r.quest.sites.length)
 }
 function open(r){
   const seal=r.seals.rune
@@ -54,7 +54,7 @@ for(const difficulty of ['Beginner','Standard','Expert']){
         for(const e of enemies)e.hp=0
         assert.equal(arena.atExit(goal),false)
         finishMission(r,arena)
-        assert.equal(decode(encode(r)).quest.progress,2)
+        assert.equal(decode(encode(r)).quest.progress,r.quest.sites.length)
         assert.equal(arena.atExit(goal),true)
         assert.equal(cross(r),null)
         r.finish()

@@ -118,10 +118,10 @@ export function enter(run,world,cue){
     if(attune(run,run.quest.progress,p)){
       run.quest.progress++
       cue('reward')
-      run.notify(run.quest.progress===2?'Mission complete':'First circle awakened')
+      run.notify(run.quest.progress===run.quest.sites.length?'Mission complete':'Objective complete')
     }
     haunt(hauntState,[{pose:p}],dt,frequencies.Normal,()=>({cue}),(_,message)=>run.notify(message),
-      ()=>j.cleared?'The portal is awake':'The tablets remember which stones to press')
+      ()=>objective(run,run.quest.progress)||(j.cleared?'The portal is awake':'Defeat the remaining guards'))
     const g=run.ghost=hauntState.ghost
     targets.length=enemies.length
     if(g&&(g.role===1||g.role===2&&Math.hypot(p.x-g.x,p.z-g.z)<7))targets.push(g)

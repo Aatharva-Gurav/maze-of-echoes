@@ -34,7 +34,7 @@ export async function createEngine(canvas,events) {
   function autosave() {
     const {seals,hazards}=run
     if(seals.all.some(s=>s.solved && s.state.lift<1) || seals.chests.some(c=>c.opened && c.lid<1)) return
-    const next=[run.quest.progress,run.collected.size,hazards.state.hits,run.fight.hp,run.fight.tonics,...run.journey.enemies.map(e=>e.hp),...seals.all.map(s=>s.state.progress),
+    const next=[seals.rune.state.turns,run.quest.progress,run.collected.size,hazards.state.hits,run.fight.hp,run.fight.tonics,...run.journey.enemies.map(e=>e.hp),...seals.all.map(s=>s.state.progress),
       ...seals.chests.map(c=>c.opened)].join(',')
     const time=run.duration()
     if(next===stamp && time-savedAt<15000) return

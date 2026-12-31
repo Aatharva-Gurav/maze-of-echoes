@@ -14,7 +14,7 @@ function solve(s){for(const glyph of s.solution)s.press(glyph);s.advance(3)}
 function earn(p,w){
   w.run.seals.all.forEach(solve)
   p.keys=new Set([0,1])
-  p.progress=2
+  p.progress=w.run.quest.sites.length
   p.crossed=true
   p.found=new Set(w.run.layout.shards)
   Object.assign(p.pose,center(w.run.layout.rooms[1].center,w.run.layout.size))

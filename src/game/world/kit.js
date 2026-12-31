@@ -26,6 +26,8 @@ export async function loadKit() {
       owned.add(mesh.material)
       for(const prop of Object.values(mesh.material)) if(prop?.isTexture) owned.add(prop)
     })
-    return {parts,altar,dispose}
+    const {scene:instruments}=await new GLTFLoader().loadAsync('/instruments.glb')
+    instruments.traverse(m=>{if(m.isMesh){owned.add(m.material);owned.add(m.geometry)}})
+    return {parts,altar,instruments,dispose}
   } catch(error) { dispose(); throw error }
 }

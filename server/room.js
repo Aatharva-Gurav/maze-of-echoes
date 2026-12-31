@@ -137,13 +137,14 @@ export class Room{
       if(!t.opened){p.loot+=250;t.opened=true;sound(p).cue('reward');notify(p,'Vault opened · +250 gold')}
       else notify(p,'You recovered the mission item')
     }
-    if(m.reset===true&&!t.seal.solved&&['tablet','altar'].includes(t.kind))t.seal.state.progress=0
+    if(m.reset===true&&!t.seal.solved&&['tablet','altar'].includes(t.kind)){if(t.seal.reset)t.seal.reset();else t.seal.state.progress=0}
     else if(t.kind==='lever'||(t.kind==='altar'&&seals.rune.options.includes(m.symbol)))this.press(p,t.seal,t.name??m.symbol)
   }
   press(p,seal,name){
     if(seal.solved)return
     const result=seal.press(name)
     sound(p).cue(result)
+    if(seal.puzzle)return notify(p,seal.solved?'Mechanism restored':result==='wrong'?'That move is blocked':'Move '+seal.state.turns)
     if(result==='wrong')p.mistakes++
     notify(p,result==='wrong'?(p.mistakes>=2?'Begin with '+seal.solution[0]+(p.mistakes>=4?' then '+seal.solution[1]:''):'Wrong order · read the tablet'):
       seal.solved?'Seal broken':name+' · '+seal.state.progress+' / '+seal.solution.length)
@@ -213,7 +214,7 @@ export class Room{
         if(attune(w.run,p.progress,p.pose)){
           p.progress++
           sound(p).cue('reward')
-          notify(p,p.progress===2?'Both circles awakened':'First circle awakened')
+          notify(p,p.progress===w.run.quest.sites.length?'Shrines restored':'Objective complete')
         }
         const id=cellAt(p.pose,layout.size)
         const trap=p.hazards.traps.find(t=>t.id===id)
