@@ -16,6 +16,8 @@ where schemaname='maze' order by tablename;
 
 Keep maze outside the exposed Data API schemas. No client should have direct table grants. The function uses a backend PostgreSQL connection. The only browser-accessible membership predicate checks the signed-in user's own access.
 
+If an earlier copy failed with 42501 “must be owner of table messages”, open a new SQL Editor query as postgres and run `select to_regnamespace('maze');`. A NULL result means you can run the corrected first migration in full, followed by the second. If maze exists, check the table count above and inspect applied policies before retrying. [Supabase manages RLS on realtime.messages](https://supabase.com/kb/troubleshooting/realtime-must-be-owner-of-table-messages). Keep the four policies and avoid changing table ownership.
+
 ## 2. Enable identity and messaging
 
 1. Open **Authentication → Sign In / Providers**, enable **Allow anonymous sign-ins**, and save. Keep new signups enabled. A new browser profile gets a guest account when it first opens a room. Clearing site data loses that identity. Review [anonymous sign-in limits](https://supabase.com/docs/guides/auth/auth-anonymous) before public traffic. Enabling CAPTCHA requires adding a client token flow first.

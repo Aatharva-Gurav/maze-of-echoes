@@ -15,14 +15,18 @@ test('migrations, RLS, four seats, input validation, replay, recovery and scores
  create schema auth; create table auth.users(id uuid primary key);
  create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
  create schema realtime; create table realtime.messages(extension text);
+ alter table realtime.messages enable row level security;
  grant usage on schema realtime to authenticated;
  grant select,insert on realtime.messages to authenticated;
  create function realtime.topic() returns text language sql as $$select current_setting('test.topic')$$;
  create table frames(packet jsonb);
  create function realtime.send(jsonb,text,text,boolean) returns void language sql as $$insert into frames values($1)$$;
  `)
- for(const file of ['202612310001_maze','202612310002_projection'])
-   await db.exec(await readFile(new URL('../supabase/migrations/'+file+'.sql',import.meta.url),'utf8'))
+ for(const file of ['202612310001_maze','202612310002_projection']){
+   const sql=await readFile(new URL('../supabase/migrations/'+file+'.sql',import.meta.url),'utf8')
+   assert.doesNotMatch(sql,/alter\s+table\s+realtime\.messages/i)
+   await db.exec(sql)
+ }
  const ids=Array.from({length:5},()=>randomUUID())
  for(const uid of ids)await db.query('insert into auth.users values($1)',[uid])
  let clock=Date.now()

@@ -79,7 +79,7 @@ $$;
 revoke all on function maze.allowed(text) from public;
 grant usage on schema maze to authenticated;
 grant execute on function maze.allowed(text) to authenticated;
-alter table realtime.messages enable row level security;
+-- Supabase owns realtime.messages and already enables RLS. Only manage policies.
 create policy maze_read on realtime.messages for select to authenticated
   using(extension in ('broadcast','presence') and maze.allowed((select realtime.topic())));
 create policy maze_presence on realtime.messages for insert to authenticated
