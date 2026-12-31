@@ -1,7 +1,8 @@
+import {searchCache} from '../src/game/systems/seals.js'
 import {randomUUID,randomInt} from 'node:crypto'
 import {begin,pursuit} from '../src/game/systems/campaign.js'
 import {createCombat} from '../src/game/systems/combat.js'
-import {settings,mission,roles,guardians,spirits} from '../src/game/systems/private.js'
+import {settings,mission,guardians} from '../src/game/systems/private.js'
 import {fixtures,collision} from '../src/game/physics/dungeon.js'
 import {cellAt,center} from '../src/game/generation/grid.js'
 import {focus} from '../src/game/systems/interaction.js'
@@ -12,9 +13,9 @@ const dt=.05
 const notify=(p,text)=>{p.message=text;p.ttl=3}
 const sound=p=>({cue:id=>{if(p.cues.length<5)p.cues.push(id)}})
 const alive=p=>p.online&&!p.done&&p.fight.state.hp>0
-const actor=p=>({playerId:p.id,name:p.name,...p.pose,hp:p.fight.state.hp,max:100,slot:p.fight.state.slot,
+const actor=p=>({playerId:p.id,hero:p.hero,sprint:!!p.move?.sprint,name:p.name,...p.pose,hp:p.fight.state.hp,max:100,slot:p.fight.state.slot,
   guard:p.fight.state.guard,attack:p.fight.state.attack,dodge:p.fight.state.dodge,shield:p.shield})
-const frequencies={Off:Infinity,Low:95,Normal:55,High:27}
+import {frequencies,haunt} from '../src/game/systems/ghosts.js'
 
 export class Room{
   constructor(config,seed){
@@ -25,11 +26,12 @@ export class Room{
     this.worlds=new Map()
     this.started=false
   }
-  join(name){
+  join(name,preferred){
     if(this.started)throw Error('Expedition already started')
     if(this.players.length>=this.config.maxPlayers)throw Error('This room is full')
     if(typeof name!=='string'||!name.trim()||name.length>18)throw Error('Choose a name up to 18 characters')
     const p={id:randomUUID(),token:randomUUID(),name:name.trim(),online:true,ready:false,loot:0,cues:[],ttl:0}
+    p.hero=[preferred,0,1,2,3].filter(id=>Number.isInteger(id)&&id>=0&&id<4).find(id=>!this.players.some(other=>other.hero===id))
     this.players.push(p)
     return p
   }
@@ -125,6 +127,11 @@ export class Room{
     if(t.kind==='chest'){
       const id=seals.chests.indexOf(t)
       if(p.keys.has(id))return
+      if(!t.discovered){
+        const found=searchCache(t,p.pose)
+        sound(p).cue(found?'lever':'wrong')
+        return notify(p,found?'A catch releases · Open the chest':'Aim at the carving named on the tablet')
+      }
       p.keys.add(id)
       if(!t.opened){p.loot+=250;t.opened=true;sound(p).cue('reward');notify(p,'Vault opened · +250 gold')}
       else notify(p,'You recovered the mission item')
@@ -158,47 +165,7 @@ export class Room{
     for(let i=0;i<count;i++)w.mobs.push({...w.boss,uid:randomUUID(),x:w.boss.x+spots[i],awake:true})
   }
   ghosts(w,party){
-    if(!w.run.seals.rune.solved||!party.length)return
-    w.ghostIn-=dt
-    const ghost=w.ghost
-    if(ghost){
-      ghost.life-=dt
-      if(ghost.life<=0||!ghost.hp){w.ghost=null;return}
-      const near=party.find(p=>distance(p.pose,ghost)<5)
-      if(!ghost.spoke&&near){
-        ghost.spoke=true
-        sound(near).cue('whisper')
-        notify(near,ghost.role===0?mission(w,near)||'The guardians wait beyond the hall':
-          ghost.role===3?'A voice whispers · The entrance is the way out…':ghost.name)
-      }
-      if(ghost.role===0||ghost.role===3){
-        const n=ghost.role===3?-1:1
-        const x=ghost.x,z=ghost.z
-        w.world.move(ghost,Math.sin(ghost.yaw)*dt*n,Math.cos(ghost.yaw)*dt*n)
-        if(x===ghost.x&&z===ghost.z)ghost.yaw+=Math.PI/2
-        if(ghost.role===3&&near&&Math.floor(ghost.life*2)!==Math.floor((ghost.life+dt)*2))sound(near).cue('footstep')
-      }
-      return
-    }
-    if(w.ghostIn>0)return
-    const role=(w.cycle++ + w.index)%4
-    const p=party[w.cycle%party.length]
-    const {layout,seals}=w.run
-    const source=role===2?seals.vaults[Math.floor(w.cycle/4)%2]:p.pose
-    // Prefer the visible passage ahead, never the far side of a closed wall.
-    const clear=q=>{
-      if(distance(q,source)<3||distance(q,source)>14||w.world.blocked(q.x,q.z))return false
-      if(role===2)return true
-      for(let i=1;i<40;i++)if(w.world.blocked(source.x+(q.x-source.x)*i/40,source.z+(q.z-source.z)*i/40))return false
-      return true
-    }
-    const rank=q=>distance(q,source)+(role===2?0:.75*((q.x-source.x)*Math.sin(p.pose.yaw)+(q.z-source.z)*Math.cos(p.pose.yaw)))
-    const spot=layout.cells.map(c=>center(c.id,layout.size)).filter(clear).sort((a,b)=>rank(a)-rank(b))[0]
-    w.ghostIn=frequencies[this.config.ghosts]
-    if(!spot){w.cycle--;w.ghostIn=3;return}
-    w.ghost={...spot,uid:randomUUID(),role,name:spirits[w.index]+' · '+roles[role],hp:42,max:42,
-      life:role%3?32:15,damage:12+w.index,awake:true,attack:0,rest:0,stagger:0,
-      yaw:Math.atan2(p.pose.x-spot.x,p.pose.z-spot.z)}
+    haunt(w,party,dt,frequencies[this.config.ghosts],sound,notify,p=>mission(w,p))
   }
   step(){
     if(!this.started)return
@@ -278,11 +245,11 @@ export class Room{
     const objective=mission(w,p)||(w.phase==='forming'?'Gathering guardians · '+Math.ceil(w.clock)+'s':
       w.phase==='pending'?'Seek the portal chamber':this.open(w,p)?'Enter the portal · No return':
       w.phase==='active'?'Defeat '+w.mobs.filter(e=>e.warden&&e.hp).length+' × '+guardians[w.index]:'Defeat the remaining hunters')
-    return {type:'state',index:p.index,pose:p.pose,shield:p.shield,loot:p.loot,objective,open:this.open(w,p),
+    return {type:'state',hero:p.hero,index:p.index,pose:p.pose,shield:p.shield,loot:p.loot,objective,open:this.open(w,p),
       message:p.ttl?p.message:'',cues:p.cues.splice(0),found:[...p.found],drops:w.drops,ghost:w.ghost,
       enemies:w.mobs,party:this.players.filter(q=>q!==p&&!q.done&&q.online&&q.index===p.index).map(actor),
       fight:{...fight,enemy:enemy?{name:enemy.name,hp:enemy.hp,max:enemy.max,attack:enemy.attack,slam:enemy.slam,impactAt:enemy.impactAt}:{hp:0,max:1}},
-      seals:w.run.seals.all.map(a=>a.state),chests:w.run.seals.chests.map((c,i)=>[c.opened,p.keys.has(i)]),
+      seals:w.run.seals.all.map(a=>a.state),chests:w.run.seals.chests.map((c,i)=>[c.opened,p.keys.has(i),c.discovered]),
       alert:p.hazards.alert,traps:p.hazards.traps.map(t=>[t.stage,t.time])}
   }
 }

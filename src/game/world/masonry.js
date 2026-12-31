@@ -16,8 +16,8 @@ export function masonry(scene,layout,parts,own,index=0) {
       const matrix=new T.Matrix4().makeRotationY(-turn*Math.PI/2).setPosition(x,0,z)
       for(const model of parts.get(tile)) {
         if(!batches.has(model)) {
-          // At most 61 cells in a five-step diamond, four orientations per cell.
-          const mesh=own(new T.InstancedMesh(model.geometry,model.material,244))
+          // At most 81 cells in the outdoor radius, four orientations per cell.
+          const mesh=own(new T.InstancedMesh(model.geometry,model.material,324))
           mesh.frustumCulled=false
           mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
           scene.add(mesh)
@@ -32,8 +32,13 @@ export function masonry(scene,layout,parts,own,index=0) {
   return (position,frustum,sphere)=>{
     const current=cellAt(position,layout.size)
     for(const mesh of batches.values()) mesh.count=0
+    // Disconnected outdoor cells remain visible over low walls.
     const queue=[current],seen=new Set(queue)
-    for(let depth=0,head=0;depth<=5;depth++) {
+    if(index)for(let row=-5;row<=5;row++)for(let col=-5;col<=5;col++){
+      const id=current+row*layout.size+col
+      if(row*row+col*col<=25&&cells.has(id)&&!seen.has(id)){seen.add(id);queue.push(id)}
+    }
+    for(let depth=0,head=0;depth<=(index?0:5);depth++) {
       const end=queue.length
       while(head<end) {
         const id=queue[head++]
@@ -45,6 +50,7 @@ export function masonry(scene,layout,parts,own,index=0) {
             mesh.setColorAt(mesh.count++,tint)
           }
         }
+        if(index)continue
         for(const n of adjacent(id,layout.size)) {
           if(cells.has(n) && !seen.has(n)) {
             seen.add(n)

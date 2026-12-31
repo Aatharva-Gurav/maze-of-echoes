@@ -1,3 +1,4 @@
+import {preference,heroes} from '../game/systems/heroes'
 import {useState} from 'react'
 import Panel from './Panel'
 import {defaults} from '../game/systems/private'
@@ -24,7 +25,7 @@ export default function Rooms({lobby,send,error,close}){
     <section className="rooms">
       {!lobby?<form onSubmit={e=>{
         e.preventDefault()
-        send(join?{type:'join',code:code.trim().toUpperCase(),name}:{type:'create',config,name,seed:seed===''?null:+seed})
+        send(join?{hero:preference(),type:'join',code:code.trim().toUpperCase(),name}:{hero:preference(),type:'create',config,name,seed:seed===''?null:+seed})
       }}>
         <div className="roomTabs">{['Host','Join'].map((v,i)=><button key={v} type="button" aria-pressed={join===!!i} onClick={()=>toggle(!!i)}>{v}</button>)}</div>
         <label>Display name<input required maxLength={18} value={name} onChange={e=>nameIs(e.target.value)}/></label>
@@ -46,7 +47,7 @@ export default function Rooms({lobby,send,error,close}){
         <h3>{lobby.code}</h3>
         <div className="roomTabs"><button onClick={()=>share(false)}>Copy code</button><button onClick={()=>share(true)}>Copy link</button></div>
         <small>{copied||'Seed '+lobby.seed}</small>
-        {lobby.players.map((p,i)=><p key={p.id}>{p.name} {i===0?'· Host':''} {p.id===lobby.id?'· You':''}<b>{!p.online?'Offline':p.ready?'Ready':'Waiting'}</b></p>)}
+        {lobby.players.map((p,i)=><p key={p.id}>{p.name} · {heroes[p.hero]} {i===0?'· Host':''} {p.id===lobby.id?'· You':''}<b>{!p.online?'Offline':p.ready?'Ready':'Waiting'}</b></p>)}
         <p>Ghosts · {lobby.config.ghosts}　 Protection · {lobby.config.protection}s<br/>
           Gold loss · {lobby.config.mode==='Competitive'?lobby.config.loss:0}%　 Portal reset · {lobby.config.reset?'On':'Off'}<br/>
           Guardians · {lobby.config.scaling?'One per participant':'One per party'}</p>

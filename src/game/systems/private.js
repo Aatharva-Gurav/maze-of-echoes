@@ -23,10 +23,6 @@ export function mission(w,p){
   if(!rune.solved)return 'Read the standing tablet and break the rune seal'
   if(i>=1&&!lever.solved)return ['','Restore drainage power','Cool the basalt','Light the hearths','Decode the grove'][i]+' · Seek the bronze levers in the crystal room'
   if((i===3||i===4)&&!floor.solved)return 'Decipher the floor stones in the guardian hall'
-  if((i===1||i===3||i===4)&&!p.keys.has(1))return 'Search behind the bronze mechanism for the '+(i===3?'relic':'hidden key')
-  if(i===4&&!p.keys.has(0))return 'Find the second key behind the floor seal'
   if(i===2&&!p.crossed&&w.run.hazards.traps.length)return 'Cross a trapped passage along its edge'
-  const need=[3,2,3,3,3][i]
-  if(p.found.size<need)return relics[i]+' · '+p.found.size+' / '+need+' · Follow gold light into dead ends and sealed rooms'
   return ''
 }

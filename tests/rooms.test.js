@@ -136,33 +136,39 @@ test('two players can recover the same essential key but the vault awards gold o
   const chest=w.run.seals.chests[1]
   solve(chest.seal)
   for(const p of ps){
-    Object.assign(p.pose,{x:chest.x,z:chest.z+2.2,pitch:-.4,yaw:0})
+    Object.assign(p.pose,{x:chest.x+.47*(chest.marks.indexOf(chest.seal.latch)-1),z:chest.z+2.2,pitch:-.56,yaw:0})
     for(let i=0;i<3;i++)room.input(p,{index:0,type:'use'})
     assert.ok(p.keys.has(1))
   }
   assert.equal(ps[0].loot+ps[1].loot,250)
 })
-test('all five objective sets require their discoveries before a guardian can spawn',()=>{
+test('all five guardians and crossings work without optional items',()=>{
   const {room,ps:[p]}=setup(1)
   for(let i=0;i<5;i++){
     room.spawn(p,i)
     const w=room.world(i)
     earn(p,w)
     p.found.clear()
-    for(let j=0;j<110;j++)room.encounter(w,[p])
-    assert.equal(w.phase,'pending')
-    assert.ok(!room.open(w,p))
-    p.found=new Set(w.run.layout.shards)
-    if([1,3,4].includes(i)){
-      p.keys.delete(1)
-      assert.ok(mission(w,p))
-      p.keys.add(1)
-    }
-    if(i===2&&w.run.hazards.traps.length){
-      p.crossed=false
-      assert.ok(mission(w,p))
-      p.crossed=true
-    }
+    p.keys.clear()
     assert.equal(mission(w,p),'')
+    for(let j=0;j<110;j++)room.encounter(w,[p])
+    assert.ok(w.mobs.some(e=>e.warden))
+    assert.ok(!room.open(w,p))
+    w.mobs.forEach(e=>e.hp=0)
+    room.encounter(w,[p])
+    room.step()
+    assert.ok(room.open(w,p))
   }
+})
+
+test('character preferences are unique, including replacement seats',()=>{
+  const room=new Room()
+  const a=room.join('a',3)
+  assert.equal(a.hero,3)
+  room.join('b',3)
+  room.join('c',-4)
+  room.players.splice(1,1)
+  room.join('d',1)
+  room.join('e',2)
+  assert.equal(new Set(room.players.map(p=>p.hero)).size,4)
 })

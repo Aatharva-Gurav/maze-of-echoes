@@ -1,3 +1,4 @@
+import {haunt,frequencies} from './ghosts.js'
 import { generate } from '../generation/generator.js'
 import { center, cellAt, distances, adjacent, TILE } from '../generation/grid.js'
 import { createRun } from './expedition.js'
@@ -108,14 +109,22 @@ export function enter(run,world,cue){
   const route=pursuit(world,layout.size)
   const {enemies}=j
   const exit=world.atExit
-  const combat=createCombat(cue,world.blocked,{enemies,world,follow(p,dt){
+  // Spectres are transient combat targets, never campaign kills or save data.
+  const targets=[...enemies]
+  const hauntState={run,world,index:j.index,cycle:0,ghostIn:frequencies.Normal/2}
+  const combat=createCombat(cue,world.blocked,{enemies:targets,world,follow(p,dt){
+    haunt(hauntState,[{pose:p}],dt,frequencies.Normal,()=>({cue}),(_,message)=>run.notify(message),
+      ()=>j.cleared?'The portal is awake':'The tablets remember which stones to press')
+    const g=run.ghost=hauntState.ghost
+    targets.length=enemies.length
+    if(g&&(g.role===1||g.role===2&&Math.hypot(p.x-g.x,p.z-g.z)<7))targets.push(g)
     const room=layout.grid[cellAt(p,layout.size)]
     for(const e of enemies){
       e.moving=false
       if(run.seals.rune.solved&&room!==layout.rooms[0].id&&
         (!e.warden||room===layout.rooms[1].id||e.hp<e.max))e.awake=true
     }
-    if(enemies.some(e=>e.awake&&e.hp))route(p,dt,enemies)
+    if(targets.some(e=>e.awake&&e.hp))route(p,dt,targets)
   }})
   const s=combat.state
   if(j.player)Object.assign(s,j.player)

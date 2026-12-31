@@ -14,13 +14,14 @@ export function onlineRun(lobby,packet,send,sound){
     get state(){return latest},
     receive(m){
       latest=m
-      Object.assign(fight,m.fight)
+      Object.assign(fight,m.fight,{hero:m.hero})
       journey.enemies=m.enemies
       Object.assign(run.pose,m.pose)
       run.collected.clear()
       m.found.forEach(id=>run.collected.add(id))
       seals.all.forEach((s,i)=>Object.assign(s.state,m.seals[i]))
       seals.chests.forEach((c,i)=>{
+        c.discovered=m.chests[i][2]
         c.opened=m.chests[i][0]
         c.disabled=()=>!c.seal.solved||m.chests[i][1]
         c.lid=c.opened?1:0
@@ -52,7 +53,7 @@ export function onlineRun(lobby,packet,send,sound){
       return {state:fight}
     }
   }
-  for(const c of seals.chests)c.prompt='Recover vault treasure or mission item'
+
   run.online.receive(packet)
   return run
 }

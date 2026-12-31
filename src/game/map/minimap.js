@@ -35,12 +35,13 @@ export function createMap(run) {
       }
     }
     for(const room of rooms.slice(2)) {
+      if(room.type==='Secret')continue
       const code=room.type==='Collapsed'?'R':room.type[0]
       mark(shards.includes(room.center)?room.center-1:room.center,code,'#e9f7ff')
     }
     mark(spawn,'⌂','#fff1c6')
     mark(exit,'◎','#62ffea')
-    for(const id of shards) mark(id,collected.has(id)?'✓':'♦',collected.has(id)?'#cee2da':'#ffcf60')
+    for(const id of shards)if(collected.has(id))mark(id,'✓','#cee2da')
   }
   return (canvas,player,yaw,large)=>{
     if(!canvas) return

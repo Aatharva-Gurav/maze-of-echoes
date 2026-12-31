@@ -1,5 +1,5 @@
 import { adjacent, configurations, center, cellAt } from '../generation/grid.js'
-import { createSeals } from './seals.js'
+import { createSeals,searchCache } from './seals.js'
 import { createHazards } from './hazards.js'
 
 export function formatTime(ms) {
@@ -19,9 +19,14 @@ export function createRun(layout,now=()=>performance.now()) {
     ui.message=message
     ui.ttl=3
   }
-  function claim(chest,sound) {
+  function claim(chest,sound,player=pose) {
     if(!seals.chests.includes(chest) || chest.disabled()) return
-    chest.opened=chest.discovered=true
+    if(!chest.discovered){
+      const found=searchCache(chest,player)
+      sound.cue(found?'lever':'wrong')
+      return notify(found?'A catch releases · Open the chest':'Aim at the carving named on the tablet')
+    }
+    chest.opened=true
     sound.cue('chest')
     sound.cue('reward')
     notify('Relic recovered · +250 points')
@@ -91,8 +96,7 @@ export function createRun(layout,now=()=>performance.now()) {
       for(const seal of seals.all) seal.advance(dt)
       for(const chest of seals.chests) {
         if(chest.opened) chest.lid=Math.min(1,chest.lid+dt*1.45)
-        if(chest.seal.solved && Math.hypot(player.x-chest.x,player.z-chest.z)<2.3)
-          chest.discovered=true
+
       }
     },
     resume() {

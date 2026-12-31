@@ -93,3 +93,23 @@ test('Guardian alternates strikes and slams, can be killed with weapons',()=>{
   assert.ok(r.fight.hp>0)
   assert.equal(arena.atExit(center(r.layout.exit,r.layout.size)),true)
 })
+
+test('solo spirits rotate across worlds, spawn at medium cadence and never lock the portal',()=>{
+  for(let index=0;index<5;index++){
+    const r=begin('Standard',131,index,Array(index).fill({}))
+    const arena=setup(r)
+    const step=n=>{for(let j=0;j<n;j++)arena.step(r.pose,.05,0,0,false)}
+    step(600)
+    assert.ok(!r.ghost)
+    open(r)
+    for(const e of r.journey.enemies)e.hp=0
+    step(540)
+    assert.ok(!r.ghost)
+    step(15)
+    assert.equal(r.ghost.role,index%4)
+    assert.ok(arena.atExit(center(r.layout.exit,r.layout.size)))
+    r.ghost.hp=0
+    step(1)
+    assert.ok(!r.ghost)
+  }
+})

@@ -37,7 +37,7 @@ export default function Mechanism({target,run,close,sound}) {
       <small>{tablet?seal.name:'Fivefold seal'}</small>
       {tablet ? <>
         <p>{seal===run.seals.floor?'Step on the floor stones':seal===run.seals.lever?'Pull the bronze levers':'Touch the altar runes'} from {seal.reverse?'right to left':'left to right'}.</p>
-        {seal!==run.seals.rune && <p>Open the vault nearby{run.seals.gates.some(g=>g.room && g.seal===seal)?' and a distant secret chamber':''}.</p>}
+        {seal!==run.seals.rune && <p>Beyond the seal, face north. Press the <b>{seal.latch}</b> carved into the stone to reveal the cache.</p>}
         <div className="runes">{seal.inscription.map(name=><Rune key={name} name={name}/>)}</div>
         {!seal.solved && <button className="action" onClick={()=>{
           if(run.online)return run.online.send({type:'use',reset:true})

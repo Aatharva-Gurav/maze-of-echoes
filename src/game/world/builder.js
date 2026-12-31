@@ -27,6 +27,27 @@ export function buildDungeon(run,kit,shared,props) {
   const {index,world:theme}=run.journey
   scene.background=new T.Color(theme.fog)
   scene.fog=new T.FogExp2(theme.fog,.068)
+  // A continuous foundation extends under disconnected tiles and past the fog.
+  const span=(layout.size+24)*6, mid=(layout.size-1)*3
+  const land=own(new T.PlaneGeometry(span,span,span/3,span/3).rotateX(-Math.PI/2))
+  land.translate(mid,0,mid)
+  const {position,uv}=land.attributes
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i)/6,z=position.getZ(i)/6
+    let dist=4
+    for(let a=Math.round(x)-3;a<=Math.round(x)+3;a++)
+      for(let b=Math.round(z)-3;b<=Math.round(z)+3;b++)
+        if(a>=0&&b>=0&&a<layout.size&&b<layout.size&&layout.grid[b*layout.size+a])
+          dist=Math.min(dist,Math.hypot(x-a,z-b))
+    const wave=Math.sin(x*2.8+z)*.5+.5*Math.cos(z*3.1-x)
+    const h=Math.max(0,dist-1.25)*[0,.17,2.6,3.2,1.6][index]
+    position.setY(i,-.074+h*(1+.52*wave))
+    uv.setXY(i,x,z)
+  }
+  land.computeVertexNormals()
+  const map=own(shared.materials.stone.map.clone())
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  scene.add(new T.Mesh(land,own(new T.MeshStandardMaterial({map,color:[0x49413b,0x25536a,0x563731,0xdfefff,0x4b5731][index],roughness:index===1?.19:.94}))))
   const climate=index?landscape(scene,index,props,shared.materials,own):null
   const updateTiles=masonry(scene,layout,climate?.parts??kit.parts,own,index)
   const {fires,clusters,portals,updateProps}=landmarks(scene,layout,shapes,shared,kit.parts,own,climate?.parts)
@@ -38,6 +59,15 @@ export function buildDungeon(run,kit,shared,props) {
     sprite.scale.setScalar(size)
     return sprite
   }
+  // Broad contact shade under unmoving objects, including water and ice
+  // where the bright specular floor otherwise hides their foundations.
+  const feet=[...shapes.props.filter(p=>p.kind!=='Books'),...seals.targets,...shapes.gates]
+  const shade=own(new T.InstancedMesh(own(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)),
+    own(new T.MeshBasicMaterial({map:texture,color:0x080610,transparent:true,depthWrite:false,opacity:.86})),feet.length))
+  feet.forEach(({x,z,w=2.2,d=2.2},i)=>{
+    shade.setMatrixAt(i,new T.Matrix4().makeScale(2.7*w,1,2.7*d).setPosition(x,.023,z))
+  })
+  scene.add(shade)
   const animateSeals=mechanisms(scene,run,kit,shared.materials,own,glow)
   const animateTraps=buildTraps(scene,run.hazards,shared.materials,own,glow)
   const gold=own(new T.MeshStandardMaterial({

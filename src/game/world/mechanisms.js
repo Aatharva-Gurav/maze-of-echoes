@@ -192,10 +192,20 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
         box(root,stone,.41*sign,.32,.477,.086,.086,.027).rotation.z=Math.PI/4
       }
       batch(root)
+      const cover=group(root)
+      box(cover,stone,0,.54,0,1.54,1.08,.94)
+      t.marks.forEach((name,i)=>{
+        const carving=group(cover,(i-1)*.47,.55,.481)
+        draw(carving,name,.037,bronze)
+        batch(carving)
+      })
+      const contents=root.children.filter(child=>child!==cover&&child!==root.children[0])
       const prize=glow(0xffba32,2.2,.85)
       prize.position.y=.91
       root.add(prize)
       return ()=>{
+        cover.visible=!t.discovered
+        for(const part of contents)part.visible=t.discovered
         lid.rotation.x=-1.32*t.lid
         prize.visible=t.opened
       }
@@ -245,9 +255,9 @@ export function mechanisms(scene,run,kit,materials,own,glow) {
       if(gate.local && t===1) door.visible=false
     }
     for(const {root,halo,t,update} of objects) {
-      root.visible=(!run.online||t.kind!=='chest'||t.seal.solved)&&root.position.distanceToSquared(position)<25**2
+      root.visible=root.position.distanceToSquared(position)<25**2
       if(!root.visible) continue
-      halo.material.opacity=ui.target===t?.88:.28
+      halo.material.opacity=t.kind==='chest'?0:ui.target===t?.88:.28
       update?.(time)
     }
   }

@@ -58,6 +58,7 @@ export function createSeals(layout) {
     seal.reverse=rank===2 && rng.random()<.65
     seal.inscription=seal.reverse?[...seal.solution].reverse():seal.solution
   }
+  for(const seal of [floor,lever])seal.latch=rng.shuffle(['Crown','Eye','Spire'])[0]
   const plates=[],walls=[],vaults=[]
   const secrets=layout.rooms.filter(r=>r.type==='Secret')
   // Freestanding vaults leave a walkable aisle behind and on either side.
@@ -86,10 +87,24 @@ export function createSeals(layout) {
     treasure.push({x:point.x+2,z:point.z,seal:i?lever:floor})
   }
   const chests=treasure.map(({x,z,seal})=>({
-    x,z,seal,kind:'chest',prompt:'Open treasure chest',w:1.5,d:.91,height:.68,radius:.88,
+    x,z,seal,kind:'chest',marks:rng.shuffle(['Crown','Eye','Spire']),
+    get prompt(){return this.discovered?'Open treasure chest':'Inspect carving'},w:1.5,d:.91,height:.68,radius:.88,
     opened:false,discovered:false,lid:0,disabled(){return this.opened || !seal.solved},
   }))
   targets.push(...chests)
   return {rune,floor,lever,all:[rune,floor,lever],targets,gates,plates,walls,vaults,chests,
     start:{x,z:z+3.45,yaw:0,pitch:-.14}}
+}
+
+// Intersect the view ray with the south face of the stone.
+export function searchCache(c,p){
+  if(!c.seal.solved||c.discovered)return false
+  const dz=p.z-c.z-.47
+  const forward=Math.cos(p.yaw)
+  if(dz<=0||forward<.1||dz/forward>2.25)return false
+  const x=p.x-c.x-Math.tan(p.yaw)*dz
+  const y=1.65+Math.tan(p.pitch)*dz/forward
+  const i=Math.round(x/.47)
+  if(Math.abs(x-i*.47)>.19||Math.abs(y-.55)>.23||c.marks[i+1]!==c.seal.latch)return false
+  return c.discovered=true
 }

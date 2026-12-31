@@ -55,6 +55,7 @@ export function landmarks(scene,layout,shapes,shared,parts,own,outdoor) {
     }
     if(kind==='Books') {
       const a=dx?Math.PI/2:0
+      for(const sign of [-1,1])shelf(x+dx*2.41+sign*dz*1.64,1.55,z+dz*2.41+sign*dx*1.64,.13,3.1,.33,a)
       for(let row=0;row<6;row++) {
         shelf(x+dx*2.41,.39+row*.53,z+dz*2.41,3.4,.075,.31,a)
         for(let i=-7;i<=7;i++) {
@@ -103,7 +104,7 @@ export function landmarks(scene,layout,shapes,shared,parts,own,outdoor) {
   }
   for(const room of layout.rooms) {
     const {x,z}=center(room.center,layout.size)
-    if(room.type==='Secret') {
+    if(!outdoor&&room.type==='Secret') {
       // Partially conceal the lone entrance with a hanging valance above eye level.
       const door=center(room.doors[0],layout.size)
       const dx=Math.abs(x-door.x)>9?Math.sign(x-door.x):0

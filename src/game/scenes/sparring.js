@@ -29,15 +29,31 @@ export async function loadSparring(scene){
     })
     return asset
   }
-  const results=await Promise.allSettled(['veil','tide','ash','frost','sentinel','gauntlet','shield','tonic',...weapons.map(w=>w.id)].map(obtain))
+  const results=await Promise.allSettled(['wayfarers','veil','tide','ash','frost','sentinel','gauntlet','shield','tonic',...weapons.map(w=>w.id)].map(obtain))
   const bad=results.find(r=>r.status==='rejected')
   if(bad){dispose();throw bad.reason}
-  const [veil,tide,ash,frost,actor,glove,shield,tonic,...arms]=results.map(r=>r.value)
+  const [heroes,veil,tide,ash,frost,actor,glove,shield,tonic,...arms]=results.map(r=>r.value)
   const assets=await campaignAssets()
   const knight=actor.scene
   const sword=arms[0].scene.clone()
   sword.rotation.set(1.37,0,.09)
   knight.getObjectByName('HandR').add(sword)
+  // The GLB contains a lineup in bind pose. Reuse only the named joints
+  // and motion tracks, attaching rigid armour at each rest-space pivot.
+  function wayfarer(id){
+    const body=new T.Group()
+    const hips=knight.getObjectByName('Hips').clone()
+    hips.traverse(j=>{if(j.isBone)for(const child of [...j.children])if(!child.isBone)child.removeFromParent()})
+    body.add(hips)
+    for(const part of heroes.scene.children){
+      if(!part.name.startsWith('Hero'+id+'_'))continue
+      const joint=body.getObjectByName(part.name.split('_')[1])
+      const piece=part.clone()
+      piece.position.set(0,0,0)
+      joint.attach(piece)
+    }
+    return body
+  }
   const mixer=new T.AnimationMixer(knight)
   const actions=Object.fromEntries(actor.animations.map(clip=>[clip.name,mixer.clipAction(clip)]))
   const group=new T.Group()
@@ -62,6 +78,22 @@ export async function loadSparring(scene){
   glove.scene.rotation.x=.9
   off.add(shield.scene,other)
   hand.add(glove.scene,tonic.scene,...arms.map(a=>a.scene))
+  // Armour cuffs identify the local adventurer in first person.
+  const cuffs=Array.from({length:4},(_,id)=>{
+    const cuff=heroes.scene.getObjectByName('Hero'+id+'_ForearmR').clone()
+    cuff.position.set(.65,-.94,-.07)
+    const socket=new T.Group()
+    socket.add(cuff)
+    socket.quaternion.setFromUnitVectors(new T.Vector3(.2,.25,-.06).normalize(),new T.Vector3(.36,-.74,.62).normalize())
+    hand.add(socket)
+    const band=new T.Mesh(new T.CylinderGeometry(.086,.085,.048,14),
+      heroes.scene.getObjectByName('Hero'+id+'_Chest').children.find(o=>o.material?.name==='Mantle'+id)?.material??glove.scene.children[0].material)
+    owned.add(band.geometry)
+    band.position.set(.077,.094,-.023)
+    band.rotation.z=-.67
+    socket.add(band)
+    return socket
+  })
   layer.add(hand,off,light,edge,new T.HemisphereLight(0xc7e5ff,0x978274,1.74))
   tonic.scene.position.y=-.072
   const flare=new T.PointLight(0x54fcff,0,3)
@@ -102,7 +134,7 @@ export async function loadSparring(scene){
     field=destination
     for(const enemy of enemies){
       const asset=enemy.boss?assets.boss:({tide,ash,frost}[enemy.species]??actor)
-      const model=clone(asset.scene)
+      const model=enemy.playerId?wayfarer(enemy.hero):clone(asset.scene)
       if(enemy.boss){
         const blade=arms[1].scene.clone()
         blade.scale.setScalar(1.86)
@@ -123,7 +155,9 @@ export async function loadSparring(scene){
         tag.scale.set(1.9,.28,1)
         model.add(tag)
         const right=model.getObjectByName('HandR')
-        right.clear()
+        const buckler=shield.scene.clone()
+        buckler.position.z=.08
+        model.getObjectByName('HandL').add(buckler)
         const weapon=arms[enemy.slot].scene.clone()
         weapon.visible=true
         weapon.rotation.copy(sword.rotation)
@@ -157,28 +191,50 @@ export async function loadSparring(scene){
       const t=dist>2?1:1-Math.exp(-20*dt)
       Object.assign(u,e,{x:u.x+(e.x-u.x)*t,z:u.z+(e.z-u.z)*t,moving:e.playerId?dist>.028:e.moving})
     })
-    const g=state.ghost
+    specter(state.ghost,state.index,dt)
+    drops(state)
+  }
+  const drift={value:0}
+  function specter(g,index,dt){
+    drift.value+=dt
     if(g?.uid!==ghostId){
       phantom?.removeFromParent()
       ghostId=g?.uid
       if(g){
         phantom=new T.Group()
-        for(const part of veil.scene.children)if(part.name.startsWith(spirits[state.index]+'_')){
+        for(const part of veil.scene.children)if(part.name.startsWith(spirits[index]+'_')){
           const mesh=part.clone()
           mesh.position.set(0,0,0)
           mesh.material.transparent=true
           mesh.material.opacity=part.name.includes('Glow')?1:.66
           mesh.material.side=T.DoubleSide
+          // Curl the trailing cloth while the mask and light stay rigid.
+          if(part.name.endsWith('Silk')){
+            mesh.material.onBeforeCompile=shader=>{
+              shader.uniforms.drift=drift
+              shader.vertexShader='uniform float drift;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+                `#include <begin_vertex>
+                float hem=1.-smoothstep(.0,1.45,position.y);
+                transformed.x+=hem*.14*sin(drift*3.+position.y*5.);
+                transformed.z+=hem*.12*cos(drift*4.+position.x*6.);`)
+            }
+          }
           phantom.add(mesh)
         }
         field.add(phantom)
       }
     }
     if(g){
-      phantom.position.set(g.x,.15+.15*Math.sin(g.life*3),g.z)
-      phantom.rotation.set(g.attack?-.35:0,g.yaw,.08*Math.sin(g.life*4))
-      phantom.scale.setScalar(Math.min(1,g.life)*(g.role===2?1.26:g.role===1?1.13:.91))
+      const blend=phantom.userData.ready?1-Math.exp(-19*dt):1
+      phantom.userData.ready=true
+      phantom.position.lerp(new T.Vector3(g.x,.15+.15*Math.sin(g.life*3),g.z),blend)
+      const lunge=g.attack?Math.exp(-38*(g.attack-.54)**2):0
+      phantom.rotation.set(lunge*.47-g.stagger*.78,g.yaw,.08*Math.sin(g.life*4))
+      phantom.rotation.x+=.07*Math.sin(g.life*6)
+      phantom.scale.setScalar(Math.max(0,Math.min(1,g.life))*(g.role===2?1.26:g.role===1?1.13:.91))
     }
+  }
+  function drops(state){
     for(const [id,obj] of dropped)if(!state.drops.some(d=>d.id===id)){obj.removeFromParent();dropped.delete(id)}
     for(const d of state.drops)if(!dropped.has(d.id)){
       const obj=coin.clone()
@@ -192,8 +248,11 @@ export async function loadSparring(scene){
     model.position.set(e.x,0,e.z)
     model.rotation.set(0,e.playerId?e.yaw+Math.PI:e.yaw,0)
     if(unit.tag){
+      unit.guard=T.MathUtils.damp(unit.guard??0,Number(!!e.guard),16,dt)
       unit.tag.material.color.set(e.shield?0x61ffff:0xffffff)
-      model.rotation.z=e.dodge?.43:e.guard?-.16:0
+      const roll=e.dodge?Math.sin(Math.PI*Math.min(1,e.dodge/.32)):0
+      model.rotation.z=.43*roll-.16*unit.guard
+      model.position.y=-.13*roll
     }
     model.visible=!unit.dead&&Math.hypot(e.x-player.x,e.z-player.z)<32
     unit.shadow.visible=model.visible
@@ -210,7 +269,10 @@ export async function loadSparring(scene){
         unit.dead=!unit.scale
       }
       model.scale.setScalar(unit.scale)
-      model.rotation.x=e.stagger*.48
+      model.rotation.x=e.stagger*.48+strike*.28
+      model.rotation.z=e.hp?Math.sin(t*5)*.026:1.55*(1-unit.scale)
+      model.translateZ(.36*strike)
+      if(e.species==='tide')model.position.y=.02+.036*Math.sin(14*t)**2
       if(e.species!=='tide')model.position.y=.13*Math.sin(t*3.8)-(e.species==='ash'?0:.37*strike)
       for(const part of unit.parts){
         const side=part.name.endsWith('0')?-1:1
@@ -232,7 +294,7 @@ export async function loadSparring(scene){
       return
     }
     const attack=e.boss?(e.slam?'GroundSlam':'HeavySlash'):'Strike'
-    const name=!e.hp?'Defeat':e.attack?attack:e.stagger?'Stagger':e.moving?'Run':'Idle'
+    const name=!e.hp?'Defeat':e.attack?attack:e.stagger?'Stagger':e.moving?(e.playerId&&!e.sprint?'Walk':'Run'):'Idle'
     if(unit.active!==name){
       const clip=clips[name].reset()
       if(!['Run','Idle'].includes(name)){clip.setLoop(T.LoopOnce,1);clip.clampWhenFinished=true}
@@ -240,10 +302,20 @@ export async function loadSparring(scene){
       clip.fadeIn(.1).play()
       unit.active=name
     }
+    if(e.playerId&&e.attack&&e.hp){
+      const w=weapons[e.slot],elapsed=w.duration-e.attack
+      clips.Strike.time=1.15*(elapsed<w.hit?.53*elapsed/w.hit:.53+.47*(elapsed-w.hit)/(w.duration-w.hit))
+      clips.Strike.timeScale=0
+    }
     mixer.update(dt)
+    if(e.playerId){
+      model.getObjectByName('ArmL').rotation.x-=unit.guard*.84
+      model.getObjectByName('ForearmL').rotation.x-=unit.guard*.68
+    }
     if(!e.hp&&!clips.Defeat.isRunning())unit.dead=true
   }
   function update(s,dt,player){
+    cuffs.forEach((c,i)=>c.visible=i===(s.hero??0))
     for(const unit of pack)animateUnit(unit,dt,player)
     const e=s.enemy
     if(group.visible){
@@ -260,7 +332,8 @@ export async function loadSparring(scene){
     }
     if(group.visible)mixer.update(dt)
     flare.intensity=s.impact*58
-    const w=weapons[s.slot],t=s.attack?1-s.attack/w.duration:0
+    const w=weapons[s.slot],elapsed=w.duration-s.attack
+    const t=!s.attack?0:elapsed<w.hit?.5*elapsed/w.hit:.5+.5*(elapsed-w.hit)/(w.duration-w.hit)
     const windup=Math.sin(Math.PI*Math.min(t*2.35,1))
     const slash=Math.sin(Math.PI*t)**3
     const drinking=Math.sin(Math.PI*s.heal/.74)
@@ -277,7 +350,7 @@ export async function loadSparring(scene){
     off.rotation.set(-.2,-.74+.6*guard,.15)
   }
   return {
-    deploy,network,props:assets.props,
+    deploy,network,specter,props:assets.props,
     show(visible){
       clearPack()
       group.visible=visible

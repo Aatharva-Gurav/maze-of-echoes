@@ -1,13 +1,12 @@
 import Icon from '../components/Icon'
 
-export const previews = {
-  Multiplayer: 'Explore the Archive with friends in shared rooms.',
-  'Daily Challenges': 'Take on a new maze each day.',
-  Leaderboards: 'Compare your fastest runs with other explorers.',
-  Profile: 'Track your progress and achievements.',
-}
+import {useState} from 'react'
+import {heroes,preference} from '../game/systems/heroes'
+import {Button,ShimmerButton} from '../components/ui/Button'
+import '../styles/menu.css'
 
 export default function MainMenu({ onChoose, ready }) {
+  const [hero,select]=useState(preference)
   return <main className="menu">
     <div className="crest" aria-hidden="true">
       <svg viewBox="0 0 80 68" fill="none" stroke="currentColor" width="74">
@@ -16,12 +15,21 @@ export default function MainMenu({ onChoose, ready }) {
       </svg>
     </div>
     <h1>Maze <span>of</span><br/> Echoes</h1>
-    <p>Every path holds a secret. Every echo tells a story.</p>
+    <p>Five realms. One way out.</p>
     <nav aria-label="Main menu">
-      {['Play', ...Object.keys(previews), 'Settings'].map(name =>
-        <button key={name} aria-label={name} disabled={name === 'Play' && !ready} onClick={() => onChoose(name)}>
-          <Icon name={name}/>{name}
-        </button>)}
+      <ShimmerButton aria-label="Play" disabled={!ready} onClick={()=>onChoose('Play')}>
+        <Icon name="Play"/>{ready?'Play':'Loading…'}
+      </ShimmerButton>
+      <Button aria-label="Multiplayer" onClick={()=>onChoose('Multiplayer')}><Icon name="Multiplayer"/>Multiplayer</Button>
+      <Button variant="ghost" onClick={()=>onChoose('Settings')}><Icon name="Settings"/>Settings</Button>
     </nav>
+    <section className="wayfarers" aria-label="Preferred character">
+      <small>Wayfarer <span> / </span> {heroes[hero]}</small>
+      <div>{heroes.map((name,i)=><Button key={name} variant="portrait" size="icon" title={name} aria-label={name}
+        aria-pressed={hero===i} onClick={()=>{
+          select(i)
+          try{localStorage.setItem('wayfarer',String(i))}catch{}
+        }} style={{backgroundPosition:[5,35,65,95][i]+'% 5%'}}/>)}</div>
+    </section>
   </main>
 }

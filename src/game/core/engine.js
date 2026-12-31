@@ -1,3 +1,4 @@
+import {preference} from '../systems/heroes.js'
 import * as T from 'three'
 import { createArchive } from '../scenes/archive'
 import { bindMovement } from '../controls/movement'
@@ -46,6 +47,7 @@ export async function createEngine(canvas,events) {
     ...events,
     visit(player,dt) {
       if(run?.online)sparring.network(run.online.state,dt)
+      else if(run)sparring.specter(run.ghost,run.journey.index,dt)
       if(match) {
         sparring.update(match.state,dt,player)
         events.combat(match.state)
@@ -73,7 +75,7 @@ export async function createEngine(canvas,events) {
         else if(target)events.inspect(target)
         return
       }
-      if(target?.kind==='chest') run.claim(target,events.sound)
+      if(target?.kind==='chest') run.claim(target,events.sound,player)
       else if(target?.kind==='lever') run.activate(target,events.sound)
       else if(target) events.inspect(target)
     },
@@ -182,7 +184,8 @@ export async function createEngine(canvas,events) {
         if(run) {
           dungeon=next
           match=run.online?.bind(dungeon.world)??enter(run,dungeon.world,events.sound.cue)
-          sparring.deploy(dungeon.scene,run.online?[]:match.state.enemies)
+          if(!run.online)match.state.hero=preference()
+          sparring.deploy(dungeon.scene,run.online?[]:run.journey.enemies)
           events.combat(match.state)
           dungeon.quality(profiles[quality][2])
           drawMap=createMap(run)

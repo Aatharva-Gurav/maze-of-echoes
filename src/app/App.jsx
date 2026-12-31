@@ -212,7 +212,7 @@ export default function App() {
     <canvas ref={canvas} aria-label="Archive of Echoes"/>
     {isHome && <>
       <MainMenu ready={ready} onChoose={name=>setPanel(name==='Multiplayer'?'Rooms':name)}/>
-      <footer>v0.6.0 <i/> Five Worlds</footer>
+      <footer>Maze of Echoes <i/> Private expeditions</footer>
       {document.fullscreenEnabled && <button className="expand" aria-label="Toggle fullscreen"
         onClick={()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
           .catch(()=>setError('Fullscreen unavailable.'))}><Icon name="Fullscreen"/></button>}

@@ -16,7 +16,7 @@ export function attach(http){
   }
   function lobby(room){
     for(const p of room.players)send(p.socket,{type:'lobby',id:p.id,token:p.token,config:room.config,seed:room.seed,
-      code:room.code,started:room.started,players:room.players.map(({id,name,ready,online})=>({id,name,ready,online}))})
+      code:room.code,started:room.started,players:room.players.map(({id,name,ready,online,hero})=>({id,name,ready,online,hero}))})
   }
   function leave(room,p){
     room.players=room.players.filter(q=>q!==p)
@@ -37,7 +37,7 @@ export function attach(http){
             if(rooms.size>=64)throw Error('Server is full')
             room=new Room(m.config,m.seed)
             do{room.code=randomBytes(4).toString('hex').toUpperCase()}while(rooms.has(room.code))
-            p=room.join(m.name)
+            p=room.join(m.name,m.hero)
             rooms.set(room.code,room)
           }else if(['join','resume'].includes(m.type)){
             room=rooms.get(m.code)
@@ -45,7 +45,7 @@ export function attach(http){
             if(m.type==='resume'){
               p=room.players.find(q=>!q.online&&q.token===m.token)
               if(!p)throw Error('Seat unavailable')
-            }else p=room.join(m.name)
+            }else p=room.join(m.name,m.hero)
           }else return
           p.online=true
           p.socket=socket

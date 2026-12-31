@@ -1,3 +1,8 @@
+function inspect(r,c){
+  r.claim(c,sound,{x:c.x+.47*(c.marks.indexOf(c.seal.latch)-1),z:c.z+2.2,pitch:-.56,yaw:0})
+  assert.equal(c.discovered,true)
+  assert.equal(c.opened,false)
+}
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {generate} from '../src/game/generation/generator.js'
@@ -90,6 +95,9 @@ test('pressure plates trigger once on entry, chests cannot pay twice',()=>{
     for(let i=0;i<12;i++) r.tick({x:p.x,z:p.z},.02,sound)
   }
   assert.ok(floor.solved)
+  r.claim(chests[0],sound,{x:chests[0].x,z:chests[0].z+2,yaw:0,pitch:0})
+  assert.equal(chests[0].discovered,false)
+  inspect(r,chests[0])
   for(let i=0;i<2;i++) r.claim(chests[0],sound)
   assert.equal(r.summary().opened,1)
   assert.equal(r.summary().score,400+r.summary().percent)
@@ -147,6 +155,7 @@ test('save round trip, stable door and lid, partial levers, map, camera, traps, 
   const r=createRun(generate('Standard',121))
   solve(r.seals.rune)
   solve(r.seals.floor)
+  inspect(r,r.seals.chests[0])
   r.claim(r.seals.chests[0],sound)
   r.seals.lever.press(r.seals.lever.solution[0])
   r.visit(center(r.layout.shards[0],r.layout.size))
